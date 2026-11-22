@@ -1,0 +1,495 @@
+@import "tailwindcss";
+
+/* ================= THEMES CONFIGURATION ================= */
+
+/* 1. Oq Fon - Qora Matn (Pure White High Contrast Light Theme) */
+html.theme-white {
+  --primary-color: #0f172a;
+  --primary-hover: #1e293b;
+  --bg-main: #ffffff;
+}
+
+html.theme-white body {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+}
+
+html.theme-white .bg-slate-900,
+html.theme-white .bg-slate-950,
+html.theme-white .bg-slate-800,
+html.theme-white .bg-slate-950\/80,
+html.theme-white .bg-slate-950\/90,
+html.theme-white .bg-slate-900\/90 {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border-color: #cbd5e1 !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05) !important;
+}
+
+html.theme-white header {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border-bottom: 2px solid #e2e8f0 !important;
+}
+
+html.theme-white header * {
+  color: #0f172a !important;
+}
+
+html.theme-white aside {
+  background-color: #000000 !important;
+  border-right: 1px solid #1e293b !important;
+}
+
+html.theme-white aside * {
+  color: #ffffff !important;
+}
+
+html.theme-white aside button {
+  color: #cbd5e1 !important;
+}
+
+html.theme-white aside button.bg-blue-600 {
+  background-color: #0f172a !important;
+  color: #ffffff !important;
+}
+
+html.theme-white aside button.bg-blue-600 * {
+  color: #ffffff !important;
+}
+
+html.theme-white .text-white,
+html.theme-white .text-slate-100,
+html.theme-white .text-slate-200,
+html.theme-white .text-slate-300,
+html.theme-white .text-slate-400,
+html.theme-white .text-slate-500,
+html.theme-white .text-slate-600,
+html.theme-white .text-slate-700,
+html.theme-white .text-slate-800,
+html.theme-white .text-slate-900,
+html.theme-white .text-emerald-400,
+html.theme-white .text-teal-400,
+html.theme-white .text-cyan-400,
+html.theme-white .text-amber-400 {
+  color: #0f172a !important;
+}
+
+html.theme-white input,
+html.theme-white select,
+html.theme-white textarea {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 1px solid #94a3b8 !important;
+}
+
+html.theme-white input::placeholder {
+  color: #64748b !important;
+}
+
+html.theme-white table th {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+  font-weight: 700 !important;
+  border-bottom: 2px solid #cbd5e1 !important;
+}
+
+html.theme-white table td {
+  color: #0f172a !important;
+  border-color: #e2e8f0 !important;
+}
+
+html.theme-white .border-slate-800,
+html.theme-white .border-slate-700,
+html.theme-white .border-slate-800\/80,
+html.theme-white .border-slate-800\/60 {
+  border-color: #cbd5e1 !important;
+}
+
+/* 2. Academic Theme (Default) */
+html.theme-academic {
+  --primary-color: #2563eb;
+  --primary-hover: #1d4ed8;
+  --bg-main: #f8fafc;
+}
+
+/* 3. Yorqin Ochiq (Bright Light Theme) */
+html.theme-bright {
+  --primary-color: #0284c7;
+  --primary-hover: #0369a1;
+  --bg-main: #f0f9ff;
+}
+
+html.theme-bright body {
+  background-color: #f0f9ff !important;
+  color: #0f172a !important;
+}
+
+html.theme-bright .bg-slate-50 {
+  background-color: #e0f2fe !important;
+}
+
+html.theme-bright .bg-white {
+  background-color: #ffffff !important;
+  border-color: #bae6fd !important;
+  box-shadow: 0 4px 20px -2px rgba(14, 165, 233, 0.08) !important;
+}
+
+html.theme-bright .bg-slate-900,
+html.theme-bright .bg-slate-950 {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #bae6fd !important;
+}
+
+html.theme-bright .text-white,
+html.theme-bright .text-slate-100,
+html.theme-bright .text-slate-200,
+html.theme-bright .text-slate-300 {
+  color: #0f172a !important;
+}
+
+html.theme-bright .text-slate-400,
+html.theme-bright .text-slate-500 {
+  color: #0369a1 !important;
+}
+
+/* ================= 4. WINDOWS 8 METRO UI THEME (PROFFESIONAL HIGH CONTRAST FLAT UI) ================= */
+html.theme-metro {
+  font-family: 'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, sans-serif !important;
+  --bg-main: #eef2f7;
+}
+
+html.theme-metro body {
+  background-color: #eef2f7 !important;
+  color: #0f172a !important;
+}
+
+/* Windows 8 Metro Flat Sharp Tiles - 0px border radius everywhere */
+html.theme-metro *,
+html.theme-metro div,
+html.theme-metro button,
+html.theme-metro input,
+html.theme-metro select,
+html.theme-metro textarea,
+html.theme-metro table,
+html.theme-metro th,
+html.theme-metro td,
+html.theme-metro span,
+html.theme-metro .rounded-xl,
+html.theme-metro .rounded-2xl,
+html.theme-metro .rounded-3xl,
+html.theme-metro .rounded-lg,
+html.theme-metro .rounded-md,
+html.theme-metro .rounded-full {
+  border-radius: 0px !important;
+}
+
+/* Base Card containers in Metro UI (White flat tile with Windows blue accent border) */
+html.theme-metro .bg-white,
+html.theme-metro .bg-slate-900,
+html.theme-metro .bg-slate-950,
+html.theme-metro .bg-slate-800,
+html.theme-metro .bg-slate-950\/80,
+html.theme-metro .bg-slate-950\/90,
+html.theme-metro .bg-slate-900\/90,
+html.theme-metro .bg-slate-800\/40 {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #0078d7 !important;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.08) !important;
+}
+
+/* Text colors inside light tiles */
+html.theme-metro .text-slate-100,
+html.theme-metro .text-slate-200,
+html.theme-metro .text-slate-300,
+html.theme-metro .text-slate-400,
+html.theme-metro .text-slate-500,
+html.theme-metro .text-slate-600,
+html.theme-metro .text-slate-700,
+html.theme-metro .text-slate-800,
+html.theme-metro .text-slate-900 {
+  color: #0f172a !important;
+}
+
+html.theme-metro .text-cyan-400,
+html.theme-metro .text-emerald-400,
+html.theme-metro .text-teal-400,
+html.theme-metro .text-blue-400,
+html.theme-metro .text-indigo-400 {
+  color: #005a9e !important;
+  font-weight: 700 !important;
+}
+
+html.theme-metro .text-amber-400,
+html.theme-metro .text-amber-300 {
+  color: #b45309 !important;
+  font-weight: 700 !important;
+}
+
+html.theme-metro .text-rose-400,
+html.theme-metro .text-rose-300 {
+  color: #b91c1c !important;
+  font-weight: 700 !important;
+}
+
+/* Header - Metro Windows Blue Header */
+html.theme-metro header {
+  background-color: #0078d7 !important;
+  color: #ffffff !important;
+  border-bottom: 4px solid #005a9e !important;
+}
+
+html.theme-metro header *,
+html.theme-metro header span,
+html.theme-metro header p,
+html.theme-metro header h1,
+html.theme-metro header h2,
+html.theme-metro header h3 {
+  color: #ffffff !important;
+}
+
+html.theme-metro header .bg-slate-50,
+html.theme-metro header .bg-slate-100,
+html.theme-metro header .bg-slate-900,
+html.theme-metro header .bg-slate-800 {
+  background-color: rgba(255, 255, 255, 0.2) !important;
+  border: 1px solid rgba(255, 255, 255, 0.4) !important;
+}
+
+/* Sidebar - Metro Dark Navigation Panel */
+html.theme-metro aside {
+  background-color: #1b1b1b !important;
+  border-right: 3px solid #0078d7 !important;
+}
+
+html.theme-metro aside *,
+html.theme-metro aside span,
+html.theme-metro aside p,
+html.theme-metro aside h1,
+html.theme-metro aside h2,
+html.theme-metro aside h3 {
+  color: #ffffff !important;
+}
+
+html.theme-metro aside .bg-slate-900,
+html.theme-metro aside .bg-slate-950,
+html.theme-metro aside .bg-slate-800 {
+  background-color: #121212 !important;
+  color: #ffffff !important;
+}
+
+html.theme-metro aside button {
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  border-bottom: 1px solid #2d2d2d !important;
+  color: #ffffff !important;
+}
+
+html.theme-metro aside button:hover {
+  background-color: #005a9e !important;
+}
+
+html.theme-metro aside button.bg-blue-600,
+html.theme-metro aside button.bg-blue-500 {
+  background-color: #0078d7 !important;
+  color: #ffffff !important;
+  border-left: 6px solid #00d8ff !important;
+}
+
+/* Metro Inputs & Search Box - Clear Black Text on White */
+html.theme-metro input,
+html.theme-metro select,
+html.theme-metro textarea {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border: 2px solid #0078d7 !important;
+  font-weight: 600 !important;
+  padding: 6px 10px !important;
+}
+
+html.theme-metro input::placeholder {
+  color: #64748b !important;
+  font-weight: 500 !important;
+}
+
+/* Specific styling for inputs inside tables (e.g., Curriculum hours matrix) */
+html.theme-metro table td input,
+html.theme-metro table input {
+  background-color: #ffffff !important;
+  color: #000000 !important;
+  border: 1.5px solid #0078d7 !important;
+  font-weight: 800 !important;
+  font-size: 13px !important;
+  padding: 2px 2px !important;
+  text-align: center !important;
+  height: 28px !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+}
+
+html.theme-metro table td input:focus {
+  border-color: #005a9e !important;
+  background-color: #eff6ff !important;
+  outline: none !important;
+}
+
+/* Badges, Subject Tags & Score Boxes - Metro Flat Gray/Blue Tiles with Black Bold Text */
+html.theme-metro .bg-emerald-950,
+html.theme-metro .bg-cyan-950,
+html.theme-metro .bg-amber-950,
+html.theme-metro .bg-purple-950,
+html.theme-metro .bg-rose-950,
+html.theme-metro .bg-slate-950,
+html.theme-metro .bg-slate-900,
+html.theme-metro .bg-slate-800 {
+  background-color: #f1f5f9 !important;
+  color: #0f172a !important;
+  border: 1px solid #0078d7 !important;
+}
+
+/* Action Buttons & Badges in Metro UI */
+html.theme-metro button.bg-blue-600,
+html.theme-metro button.bg-blue-500,
+html.theme-metro button.bg-blue-700,
+html.theme-metro button.bg-emerald-500,
+html.theme-metro button.bg-emerald-600,
+html.theme-metro button.bg-cyan-600,
+html.theme-metro .bg-blue-600,
+html.theme-metro .bg-emerald-600 {
+  background-color: #0078d7 !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+  border: none !important;
+}
+
+html.theme-metro button.bg-blue-600 *,
+html.theme-metro button.bg-blue-500 *,
+html.theme-metro button.bg-emerald-500 *,
+html.theme-metro button.bg-emerald-600 *,
+html.theme-metro .bg-blue-600 *,
+html.theme-metro .bg-emerald-600 * {
+  color: #ffffff !important;
+}
+
+/* Table Styling in Metro UI */
+html.theme-metro table {
+  border-collapse: collapse !important;
+  border: 2px solid #0078d7 !important;
+}
+
+html.theme-metro table th {
+  background-color: #0078d7 !important;
+  color: #ffffff !important;
+  font-weight: 800 !important;
+  text-transform: uppercase !important;
+  border: 1px solid #005a9e !important;
+  padding: 12px !important;
+}
+
+html.theme-metro table th *,
+html.theme-metro table th span {
+  color: #ffffff !important;
+}
+
+html.theme-metro table td {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border: 1px solid #cbd5e1 !important;
+  font-weight: 600 !important;
+  padding: 10px 12px !important;
+}
+
+html.theme-metro table tr:nth-child(even) td {
+  background-color: #f8fafc !important;
+}
+
+html.theme-metro .border-slate-800,
+html.theme-metro .border-slate-700,
+html.theme-metro .border-slate-800\/80,
+html.theme-metro .border-slate-800\/60 {
+  border-color: #0078d7 !important;
+}
+
+/* 5. Zumrad Nufuz (Emerald Theme) */
+html.theme-emerald body {
+  background-color: #f0fdf4 !important;
+  color: #064e3b !important;
+}
+
+html.theme-emerald .bg-blue-600,
+html.theme-emerald .bg-blue-500 {
+  background-color: #059669 !important;
+}
+
+html.theme-emerald .text-blue-600 {
+  color: #059669 !important;
+}
+
+html.theme-emerald .bg-blue-50 {
+  background-color: #ecfdf5 !important;
+}
+
+html.theme-emerald .border-blue-200 {
+  border-color: #a7f3d0 !important;
+}
+
+/* 6. Qirollik Bordo (Ruby Theme) */
+html.theme-ruby body {
+  background-color: #fff5f5 !important;
+  color: #881337 !important;
+}
+
+html.theme-ruby .bg-blue-600,
+html.theme-ruby .bg-blue-500 {
+  background-color: #be123c !important;
+}
+
+html.theme-ruby .text-blue-600 {
+  color: #be123c !important;
+}
+
+html.theme-ruby .bg-blue-50 {
+  background-color: #fff1f2 !important;
+}
+
+html.theme-ruby .border-blue-200 {
+  border-color: #fecdd3 !important;
+}
+
+/* 7. Tungi Rejim (Dark Theme) */
+html.theme-dark body {
+  background-color: #0f172a !important;
+  color: #f8fafc !important;
+}
+
+html.theme-dark .bg-white {
+  background-color: #1e293b !important;
+  border-color: #334155 !important;
+  color: #f8fafc !important;
+}
+
+html.theme-dark .text-slate-900,
+html.theme-dark .text-slate-800,
+html.theme-dark .text-slate-700 {
+  color: #f1f5f9 !important;
+}
+
+html.theme-dark .text-slate-500,
+html.theme-dark .text-slate-600 {
+  color: #94a3b8 !important;
+}
+
+html.theme-dark .bg-slate-50 {
+  background-color: #0f172a !important;
+  border-color: #334155 !important;
+}
+
+html.theme-dark .bg-blue-600 {
+  background-color: #0891b2 !important;
+}
+
+html.theme-dark .text-blue-600 {
+  color: #22d3ee !important;
+}

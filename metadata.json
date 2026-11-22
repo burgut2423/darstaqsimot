@@ -1,0 +1,6 @@
+{
+  "name": "Maktab dars soatlarini taqsimlash va boshqarish tizimi",
+  "description": "Maktablar, hodimlar, 3271 talablari, dars soatlari taqsimoti, o'quv reja va hisobotlarni boshqarish tizimi",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
