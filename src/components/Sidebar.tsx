@@ -15,6 +15,7 @@ import {
   ChevronRight,
   Calculator,
   Briefcase,
+  UserCheck,
 } from 'lucide-react';
 
 interface SidebarProps {
@@ -52,6 +53,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 }) => {
   const navItems: NavItem[] = [
     { key: 'dashboard', label: 'Bosh sahifa', icon: LayoutDashboard },
+    { key: 'teacher_portal', label: 'Oʻqituvchi Kabineti', icon: UserCheck, badgeColor: 'bg-emerald-500/20 text-emerald-300' },
     { key: 'teachers', label: 'Hodimlar', icon: Users, badge: counts.teachers },
     { key: 'requirements', label: '3271 Talablari', icon: Award, badge: counts.requirements },
     { key: 'waived', label: 'Voz kechilgan soatlar', icon: History, badge: counts.waived, badgeColor: 'bg-amber-500/20 text-amber-300' },
@@ -75,7 +77,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <aside
       className={`${
         isCollapsed ? 'w-16 p-1.5' : 'w-64'
-      } bg-black border-r border-slate-800 shrink-0 flex flex-col justify-between h-[calc(100vh-4rem)] sticky top-16 select-none transition-all duration-300 z-20`}
+      } bg-black border-r border-slate-800 shrink-0 flex flex-col justify-between h-[calc(100vh-4rem)] sticky top-16 select-none transition-all duration-300 z-20 print:hidden`}
     >
       <div className="py-3 px-2 overflow-y-auto space-y-1">
         {!isCollapsed && (

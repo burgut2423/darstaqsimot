@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { School, User, ModuleKey } from '../types';
+import { School, User, ModuleKey, UserRole } from '../types';
 import {
   Building2,
   ShieldCheck,
@@ -12,9 +12,9 @@ import {
   LogOut,
   Palette,
   Check,
-  Menu,
   PanelLeftClose,
   PanelLeft,
+  RotateCcw,
 } from 'lucide-react';
 
 export type ThemeId = 'academic' | 'white' | 'bright' | 'metro' | 'emerald' | 'ruby' | 'dark' | 'indigo';
@@ -87,6 +87,14 @@ export const THEME_OPTIONS: ThemeOption[] = [
   },
 ];
 
+const ROLE_LABELS: Record<UserRole, string> = {
+  super_admin: 'Super Admin',
+  school_admin: 'Maktab Admini',
+  methodist: 'Metodist',
+  teacher: 'Oʻqituvchi',
+  viewer: 'Kuzatuvchi (XTB)',
+};
+
 interface HeaderProps {
   schools: School[];
   activeSchoolId: string;
@@ -99,9 +107,11 @@ interface HeaderProps {
   onChangeTheme?: (theme: ThemeId) => void;
   onUpdatePassword?: (userId: string, newPass: string) => void;
   onClearAllData?: () => void;
+  onResetDemoData?: () => void;
   onLogout?: () => void;
   isSidebarCollapsed?: boolean;
   onToggleSidebar?: () => void;
+  onNotify?: (msg: string, type?: 'success' | 'info' | 'warning') => void;
 }
 
 export const Header: React.FC<HeaderProps> = ({
@@ -115,45 +125,72 @@ export const Header: React.FC<HeaderProps> = ({
   onChangeTheme,
   onUpdatePassword,
   onClearAllData,
+  onResetDemoData,
   onLogout,
   isSidebarCollapsed = false,
   onToggleSidebar,
+  onNotify,
 }) => {
   const activeSchool = schools.find((s) => s.id === activeSchoolId) || schools[0];
   const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
+  const [passError, setPassError] = useState('');
+  const [userSwitchQuery, setUserSwitchQuery] = useState('');
+
+  const visibleSwitchUsers = React.useMemo(() => {
+    const q = userSwitchQuery.trim().toLowerCase();
+    if (!q) {
+      const nonTeachers = users.filter((u) => u.role !== 'teacher');
+      const sampleTeachers = users.filter((u) => u.role === 'teacher').slice(0, 6);
+      const list = [...nonTeachers, ...sampleTeachers];
+      if (!list.some((u) => u.id === currentUser.id)) {
+        list.unshift(currentUser);
+      }
+      return list;
+    }
+    return users
+      .filter(
+        (u) =>
+          u.fullName.toLowerCase().includes(q) ||
+          u.username.toLowerCase().includes(q)
+      )
+      .slice(0, 15);
+  }, [users, userSwitchQuery, currentUser]);
 
   const activeThemeObj = THEME_OPTIONS.find((t) => t.id === currentTheme) || THEME_OPTIONS[0];
+  const canSwitchSchools = currentUser.role === 'super_admin' || currentUser.role === 'viewer';
 
   const handleChangePassword = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!newPassword || newPassword.trim() === '') {
-      alert("Yangi parol kiritilmagan!");
+    setPassError('');
+    if (!newPassword || newPassword.trim().length < 4) {
+      setPassError('Yangi parol kamida 4 ta belgidan iborat boʻlishi kerak.');
       return;
     }
     if (newPassword !== confirmPassword) {
-      alert("Parollar bir-biriga mos kelmadi!");
+      setPassError('Parollar bir-biriga mos kelmadi.');
       return;
     }
     if (onUpdatePassword) {
-      onUpdatePassword(currentUser.id, newPassword);
-      alert("Parol muvaffaqiyatli o'zgartirildi!");
+      onUpdatePassword(currentUser.id, newPassword.trim());
+      onNotify?.('Parol muvaffaqiyatli oʻzgartirildi.', 'success');
       setIsPasswordModalOpen(false);
       setNewPassword('');
       setConfirmPassword('');
+      setPassError('');
     }
   };
 
   return (
-    <header className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-100 sticky top-0 z-30 shadow-xs transition-colors duration-200">
+    <header className="bg-white dark:bg-slate-900 border-b border-slate-200 dark:border-slate-800 text-slate-800 dark:text-slate-100 sticky top-0 z-30 shadow-xs transition-colors duration-200 print:hidden">
       <div className="w-full px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         {/* Left branding & Sidebar toggle */}
         <div className="flex items-center space-x-3">
           {onToggleSidebar && (
             <button
               onClick={onToggleSidebar}
-              title={isSidebarCollapsed ? "Menyuni ko'rsatish" : "Menyuni yashirish"}
+              title={isSidebarCollapsed ? 'Menyuni koʻrsatish' : 'Menyuni yashirish'}
               className="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700 transition cursor-pointer flex items-center justify-center shrink-0"
             >
               {isSidebarCollapsed ? (
@@ -196,7 +233,9 @@ export const Header: React.FC<HeaderProps> = ({
             <div className="absolute right-0 top-full mt-1.5 w-56 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-2xl py-1.5 hidden group-hover:block z-50 text-slate-800 dark:text-slate-100">
               <div className="px-3 py-1.5 text-[10px] font-bold text-slate-400 dark:text-slate-500 uppercase tracking-wider border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
                 <span>Mavzular (Koʻrinishlar)</span>
-                <span className="text-[9px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-1.5 py-0.5 rounded font-mono">5 ta</span>
+                <span className="text-[9px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 px-1.5 py-0.5 rounded font-mono">
+                  {THEME_OPTIONS.length} ta
+                </span>
               </div>
 
               {THEME_OPTIONS.map((th) => (
@@ -226,44 +265,61 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
           </div>
 
-          {/* Active School Selector */}
-          <div className="relative group">
-            <div className="flex items-center space-x-2 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 transition cursor-pointer">
+          {/* Active School Selector (Interactive for super_admin/viewer, locked badge for school-bound roles) */}
+          {canSwitchSchools ? (
+            <div className="relative group">
+              <div className="flex items-center space-x-2 bg-slate-50 dark:bg-slate-800 hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 transition cursor-pointer">
+                <Building2 className="w-4 h-4 text-blue-600 dark:text-cyan-400" />
+                <div className="text-left">
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400 font-medium uppercase tracking-wider">
+                    Faol maktab
+                  </div>
+                  <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 max-w-[150px] truncate">
+                    {activeSchool ? activeSchool.name : 'Maktab tanlanmagan'}
+                  </div>
+                </div>
+                <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
+              </div>
+
+              <div className="absolute right-0 top-full mt-1.5 w-64 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl py-1 hidden group-hover:block z-50 text-slate-800 dark:text-slate-100">
+                <div className="px-3 py-1.5 text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider border-b border-slate-100 dark:border-slate-800">
+                  Tizimdagi Maktablar ({schools.length})
+                </div>
+                {schools.map((school) => (
+                  <button
+                    key={school.id}
+                    onClick={() => onSelectSchool(school.id)}
+                    className={`w-full text-left px-3.5 py-2 text-xs flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800 transition ${
+                      school.id === activeSchoolId
+                        ? 'bg-blue-50 dark:bg-slate-800 text-blue-700 dark:text-cyan-300 font-semibold border-l-2 border-blue-600 dark:border-cyan-400'
+                        : 'text-slate-700 dark:text-slate-300'
+                    }`}
+                  >
+                    <span className="truncate">{school.name}</span>
+                    <span className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 px-1.5 py-0.5 rounded font-mono shrink-0 ml-2">
+                      {school.number}
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div
+              className="flex items-center space-x-2 bg-slate-50 dark:bg-slate-800 text-slate-800 dark:text-slate-200 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700"
+              title="Biriktirilgan maktab (faqat Super Admin almashtira oladi)"
+            >
               <Building2 className="w-4 h-4 text-blue-600 dark:text-cyan-400" />
               <div className="text-left">
-                <div className="text-[10px] text-slate-500 dark:text-slate-400 font-medium uppercase tracking-wider">
-                  Faol maktab
+                <div className="text-[10px] text-slate-500 dark:text-slate-400 font-medium uppercase tracking-wider flex items-center gap-1">
+                  <span>Biriktirilgan maktab</span>
+                  <Lock className="w-2.5 h-2.5 text-slate-400" />
                 </div>
-                <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 max-w-[140px] truncate">
+                <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 max-w-[150px] truncate">
                   {activeSchool ? activeSchool.name : 'Maktab tanlanmagan'}
                 </div>
               </div>
-              <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
             </div>
-
-            {/* School Dropdown Menu */}
-            <div className="absolute right-0 top-full mt-1.5 w-64 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl py-1 hidden group-hover:block z-50 text-slate-800 dark:text-slate-100">
-              <div className="px-3 py-1.5 text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider border-b border-slate-100 dark:border-slate-800">
-                Tizimdagi Maktablar
-              </div>
-              {schools.map((school) => (
-                <button
-                  key={school.id}
-                  onClick={() => onSelectSchool(school.id)}
-                  className={`w-full text-left px-3.5 py-2 text-xs flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800 transition ${
-                    school.id === activeSchoolId
-                      ? 'bg-blue-50 dark:bg-slate-800 text-blue-700 dark:text-cyan-300 font-semibold border-l-2 border-blue-600 dark:border-cyan-400'
-                      : 'text-slate-700 dark:text-slate-300'
-                  }`}
-                >
-                  <span className="truncate">{school.name}</span>
-                  <span className="text-[10px] bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400 px-1.5 py-0.5 rounded font-mono">
-                    {school.number}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
+          )}
 
           {/* User Switcher / Profile */}
           <div className="relative group">
@@ -272,49 +328,79 @@ export const Header: React.FC<HeaderProps> = ({
                 {currentUser.fullName.charAt(0)}
               </div>
               <div className="hidden md:block text-left">
-                <div className="text-xs font-semibold text-slate-900 dark:text-slate-100">
+                <div className="text-xs font-semibold text-slate-900 dark:text-slate-100 max-w-[150px] truncate">
                   {currentUser.fullName}
                 </div>
                 <div className="text-[10px] text-blue-600 dark:text-cyan-400 font-mono font-medium">
-                  {currentUser.role === 'super_admin' ? 'Super Admin (@admin)' : 'Maktab Admini'}
+                  {ROLE_LABELS[currentUser.role] || currentUser.role} (@{currentUser.username})
                 </div>
               </div>
               <ChevronDown className="w-3.5 h-3.5 text-slate-500" />
             </div>
 
             {/* Switch user & settings options */}
-            <div className="absolute right-0 top-full mt-1.5 w-60 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl py-1 hidden group-hover:block z-50 text-slate-800 dark:text-slate-100">
+            <div className="absolute right-0 top-full mt-1.5 w-64 bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-xl shadow-xl py-1 hidden group-hover:block z-50 text-slate-800 dark:text-slate-100">
               <div className="px-3 py-1.5 text-[11px] font-semibold text-slate-400 dark:text-slate-500 uppercase tracking-wider border-b border-slate-100 dark:border-slate-800">
-                Foydalanuvchilar
+                Foydalanuvchini Almashtirish ({users.length})
               </div>
-              {users.map((u) => (
-                <button
-                  key={u.id}
-                  onClick={() => onSelectUser(u)}
-                  className={`w-full text-left px-3.5 py-2 text-xs flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800 transition ${
-                    u.id === currentUser.id
-                      ? 'bg-blue-50 dark:bg-slate-800 text-blue-700 dark:text-cyan-300 font-semibold border-l-2 border-blue-600 dark:border-cyan-400'
-                      : 'text-slate-700 dark:text-slate-300'
-                  }`}
-                >
-                  <div>
-                    <div className="font-medium text-slate-900 dark:text-slate-100">{u.fullName}</div>
-                    <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">@{u.username}</div>
-                  </div>
-                  {u.role === 'super_admin' && (
-                    <ShieldCheck className="w-3.5 h-3.5 text-amber-500" />
-                  )}
-                </button>
-              ))}
+              <div className="px-2.5 py-2 border-b border-slate-100 dark:border-slate-800">
+                <input
+                  type="text"
+                  value={userSwitchQuery}
+                  onChange={(e) => setUserSwitchQuery(e.target.value)}
+                  placeholder="Ism yoki login izlash..."
+                  className="w-full bg-slate-50 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 rounded-lg px-2.5 py-1 text-xs text-slate-900 dark:text-slate-100 focus:outline-none focus:border-blue-500"
+                />
+              </div>
+              <div className="max-h-60 overflow-y-auto">
+                {visibleSwitchUsers.map((u) => (
+                  <button
+                    key={u.id}
+                    onClick={() => onSelectUser(u)}
+                    className={`w-full text-left px-3.5 py-2 text-xs flex items-center justify-between hover:bg-slate-50 dark:hover:bg-slate-800 transition cursor-pointer ${
+                      u.id === currentUser.id
+                        ? 'bg-blue-50 dark:bg-slate-800 text-blue-700 dark:text-cyan-300 font-semibold'
+                        : 'text-slate-700 dark:text-slate-300'
+                    }`}
+                  >
+                    <div className="min-w-0 pr-2">
+                      <div className="font-medium text-slate-900 dark:text-slate-100 truncate">
+                        {u.fullName}
+                      </div>
+                      <div className="text-[10px] text-slate-500 dark:text-slate-400 font-mono">
+                        @{u.username} · {ROLE_LABELS[u.role]}
+                      </div>
+                    </div>
+                    {u.role === 'super_admin' && (
+                      <ShieldCheck className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                    )}
+                  </button>
+                ))}
+              </div>
 
               <div className="border-t border-slate-100 dark:border-slate-800 my-1 pt-1">
                 <button
-                  onClick={() => setIsPasswordModalOpen(true)}
+                  onClick={() => {
+                    setPassError('');
+                    setNewPassword('');
+                    setConfirmPassword('');
+                    setIsPasswordModalOpen(true);
+                  }}
                   className="w-full text-left px-3.5 py-2 text-xs flex items-center gap-2 text-slate-700 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 font-medium"
                 >
                   <Key className="w-3.5 h-3.5 text-blue-600 dark:text-cyan-400" />
                   <span>Parolni Tahrirlash</span>
                 </button>
+
+                {currentUser.role === 'super_admin' && onResetDemoData && (
+                  <button
+                    onClick={onResetDemoData}
+                    className="w-full text-left px-3.5 py-2 text-xs flex items-center gap-2 text-blue-700 dark:text-cyan-400 hover:bg-blue-50 dark:hover:bg-slate-800 font-medium"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5 text-blue-600 dark:text-cyan-400" />
+                    <span>Namuna Maʻlumotlarni Tiklash</span>
+                  </button>
+                )}
 
                 {currentUser.role === 'super_admin' && onClearAllData && (
                   <button
@@ -322,7 +408,7 @@ export const Header: React.FC<HeaderProps> = ({
                     className="w-full text-left px-3.5 py-2 text-xs flex items-center gap-2 text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 font-medium"
                   >
                     <Trash2 className="w-3.5 h-3.5 text-rose-600" />
-                    <span>Namuna Ma'lumotlarini Tozalash</span>
+                    <span>Maʻlumotlarni Tozalash</span>
                   </button>
                 )}
 
@@ -370,6 +456,12 @@ export const Header: React.FC<HeaderProps> = ({
               </button>
             </div>
 
+            {passError && (
+              <div className="bg-rose-50 border border-rose-200 text-rose-700 text-xs px-3 py-2 rounded-lg font-medium">
+                {passError}
+              </div>
+            )}
+
             <form onSubmit={handleChangePassword} className="space-y-3">
               <div>
                 <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1">
@@ -380,7 +472,7 @@ export const Header: React.FC<HeaderProps> = ({
                   required
                   value={newPassword}
                   onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="Yangi parolni kiriting..."
+                  placeholder="Kamida 4 ta belgi..."
                   className="w-full bg-slate-50 dark:bg-slate-800 text-slate-900 dark:text-slate-100 text-xs px-3 py-2 rounded-lg border border-slate-200 dark:border-slate-700 focus:outline-none focus:border-blue-500 font-mono"
                 />
               </div>
@@ -421,4 +513,3 @@ export const Header: React.FC<HeaderProps> = ({
     </header>
   );
 };
-

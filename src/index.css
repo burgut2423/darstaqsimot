@@ -493,3 +493,48 @@ html.theme-dark .bg-blue-600 {
 html.theme-dark .text-blue-600 {
   color: #22d3ee !important;
 }
+
+/* ================= PRINT STYLES (TARIFIKATSIYA & REPORTS) ================= */
+@media print {
+  header,
+  aside,
+  .print\:hidden {
+    display: none !important;
+  }
+
+  body,
+  html,
+  main {
+    background: #ffffff !important;
+    color: #000000 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+  }
+
+  table {
+    width: 100% !important;
+    border-collapse: collapse !important;
+    page-break-inside: auto;
+  }
+
+  tr {
+    page-break-inside: avoid;
+    page-break-after: auto;
+  }
+
+  th,
+  td {
+    border: 1px solid #cbd5e1 !important;
+    color: #000000 !important;
+    background: #ffffff !important;
+    padding: 4px 6px !important;
+    font-size: 10px !important;
+  }
+
+  th {
+    background: #f1f5f9 !important;
+    font-weight: 700 !important;
+  }
+}
+

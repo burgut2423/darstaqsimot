@@ -56,27 +56,32 @@ export const initialSubjects: Subject[] = [
   { id: 'subj-3', code: 'ADB', name: 'Adabiyot', category: 'Filologiya', isSplitted: false },
   { id: 'subj-4', code: 'RUS', name: 'Rus tili', category: 'Filologiya', isSplitted: true },
   { id: 'subj-5', code: 'ENG', name: 'Chet tili (Ingliz tili)', category: 'Filologiya', isSplitted: true },
-  
+
   { id: 'subj-6', code: 'THK', name: 'Tarixdan hikoyalar', category: 'Ijtimoiy', isSplitted: false },
   { id: 'subj-7', code: 'QDT', name: 'Qadimgi dunyo tarixi', category: 'Ijtimoiy', isSplitted: false },
   { id: 'subj-8', code: 'OZT', name: 'Oʻzbekiston tarixi', category: 'Ijtimoiy', isSplitted: false },
   { id: 'subj-9', code: 'JHT', name: 'Jahon tarixi', category: 'Ijtimoiy', isSplitted: false },
   { id: 'subj-10', code: 'DHQ', name: 'Davlat va huquq asoslari', category: 'Ijtimoiy', isSplitted: false },
   { id: 'subj-11', code: 'TRB', name: 'Tarbiya', category: 'Ijtimoiy', isSplitted: false },
-  
+
   { id: 'subj-12', code: 'MAT', name: 'Matematika', category: 'Aniq', isSplitted: false },
   { id: 'subj-13', code: 'ALG', name: 'Algebra', category: 'Aniq', isSplitted: false },
   { id: 'subj-14', code: 'GEO', name: 'Geometriya', category: 'Aniq', isSplitted: false },
   { id: 'subj-15', code: 'INF', name: 'Informatika va axborot texnologiyalari', category: 'Aniq', isSplitted: true },
-  
+
   { id: 'subj-16', code: 'FIZ', name: 'Fizika', category: 'Tabiiy', isSplitted: false },
   { id: 'subj-17', code: 'AST', name: 'Astronomiya', category: 'Tabiiy', isSplitted: false },
-  { id: 'subj-18', code: 'KIM', name: 'Kimyo', category: 'Tabiiy', isSplitted: true },
+  { id: 'subj-18', code: 'KIM', name: 'Kimyo', category: 'Tabiiy', isSplitted: false },
   { id: 'subj-19', code: 'BIO', name: 'Biologiya', category: 'Tabiiy', isSplitted: false },
   { id: 'subj-20', code: 'GEG', name: 'Geografiya', category: 'Tabiiy', isSplitted: false },
   { id: 'subj-21', code: 'IQT', name: 'Iqtisodiy bilim asoslari', category: 'Tabiiy', isSplitted: false },
-  
+
   { id: 'subj-22', code: 'BOSH', name: 'Boshlangʻich taʼlim majmuasi', category: 'Filologiya', isSplitted: false },
+  { id: 'subj-23', code: 'TEX', name: 'Texnologiya', category: 'Sanat_Sport', isSplitted: true },
+  { id: 'subj-24', code: 'TAS', name: 'Tasviriy sanʻat', category: 'Sanat_Sport', isSplitted: false },
+  { id: 'subj-25', code: 'CHIZ', name: 'Chizmachilik', category: 'Sanat_Sport', isSplitted: false },
+  { id: 'subj-26', code: 'MUS', name: 'Musiqa madaniyati', category: 'Sanat_Sport', isSplitted: false },
+  { id: 'subj-27', code: 'JIS', name: 'Jismoniy tarbiya', category: 'Sanat_Sport', isSplitted: false },
 ];
 
 export const initialRequirements3271: Requirement3271[] = [
@@ -96,7 +101,7 @@ export const initialRequirements3271: Requirement3271[] = [
     description: 'C1 darajali xalqaro sertifikatlar (25 ball), B2 (15 ball), Milliy sertifikat (15 ball)',
     maxPoints: 25,
     category: 'Toifa va Sertifikat',
-    applicableSubjectId: 'subj-5', // Chet tili
+    applicableSubjectId: null,
   },
   {
     id: 'req-3',
@@ -120,7 +125,7 @@ export const initialRequirements3271: Requirement3271[] = [
     id: 'req-5',
     code: '3271-T-05',
     title: "Metodik ishlar va doimiy pedagogik ish staji",
-    description: "O'quv qo'llanmalar va uslubiy qo'llanmalar muallifligi (10 ball)",
+    description: "O'quv qo'llanmalar va uslubiy qo'llanmalar muallifligi, AKT ko'nikmasi (10 ball)",
     maxPoints: 10,
     category: 'Kasbiy Mahorat',
     applicableSubjectId: null,
@@ -128,13 +133,15 @@ export const initialRequirements3271: Requirement3271[] = [
 ];
 
 export const initialClasses: SchoolClass[] = [
-  // School 1 Classes
+  // School 1 Classes (1-4: 6 classes, 5-11: 9 classes = 15 classes)
   { id: 'class-1-1a', schoolId: 'school-1', grade: 1, letter: 'A', name: '1-A', studentCount: 28, shift: 1 },
   { id: 'class-1-1b', schoolId: 'school-1', grade: 1, letter: 'B', name: '1-B', studentCount: 26, shift: 1 },
   { id: 'class-1-2a', schoolId: 'school-1', grade: 2, letter: 'A', name: '2-A', studentCount: 30, shift: 1 },
+  { id: 'class-1-2b', schoolId: 'school-1', grade: 2, letter: 'B', name: '2-B', studentCount: 24, shift: 1 },
   { id: 'class-1-3a', schoolId: 'school-1', grade: 3, letter: 'A', name: '3-A', studentCount: 25, shift: 1 },
   { id: 'class-1-4a', schoolId: 'school-1', grade: 4, letter: 'A', name: '4-A', studentCount: 29, shift: 1 },
   { id: 'class-1-5a', schoolId: 'school-1', grade: 5, letter: 'A', name: '5-A', studentCount: 27, shift: 1 },
+  { id: 'class-1-5b', schoolId: 'school-1', grade: 5, letter: 'B', name: '5-B', studentCount: 24, shift: 2 },
   { id: 'class-1-6a', schoolId: 'school-1', grade: 6, letter: 'A', name: '6-A', studentCount: 28, shift: 1 },
   { id: 'class-1-7a', schoolId: 'school-1', grade: 7, letter: 'A', name: '7-A', studentCount: 26, shift: 1 },
   { id: 'class-1-8a', schoolId: 'school-1', grade: 8, letter: 'A', name: '8-A', studentCount: 24, shift: 1 },
@@ -145,8 +152,19 @@ export const initialClasses: SchoolClass[] = [
   // School 2 Classes
   { id: 'class-2-1a', schoolId: 'school-2', grade: 1, letter: 'A', name: '1-A', studentCount: 25, shift: 1 },
   { id: 'class-2-2a', schoolId: 'school-2', grade: 2, letter: 'A', name: '2-A', studentCount: 26, shift: 1 },
+  { id: 'class-2-3a', schoolId: 'school-2', grade: 3, letter: 'A', name: '3-A', studentCount: 24, shift: 1 },
+  { id: 'class-2-4a', schoolId: 'school-2', grade: 4, letter: 'A', name: '4-A', studentCount: 27, shift: 1 },
   { id: 'class-2-5a', schoolId: 'school-2', grade: 5, letter: 'A', name: '5-A', studentCount: 24, shift: 1 },
+  { id: 'class-2-7a', schoolId: 'school-2', grade: 7, letter: 'A', name: '7-A', studentCount: 26, shift: 1 },
   { id: 'class-2-9a', schoolId: 'school-2', grade: 9, letter: 'A', name: '9-A', studentCount: 25, shift: 1 },
+  { id: 'class-2-11a', schoolId: 'school-2', grade: 11, letter: 'A', name: '11-A', studentCount: 22, shift: 1 },
+
+  // School 3 Classes
+  { id: 'class-3-1a', schoolId: 'school-3', grade: 1, letter: 'A', name: '1-A', studentCount: 28, shift: 1 },
+  { id: 'class-3-3a', schoolId: 'school-3', grade: 3, letter: 'A', name: '3-A', studentCount: 27, shift: 1 },
+  { id: 'class-3-6a', schoolId: 'school-3', grade: 6, letter: 'A', name: '6-A', studentCount: 26, shift: 1 },
+  { id: 'class-3-8a', schoolId: 'school-3', grade: 8, letter: 'A', name: '8-A', studentCount: 25, shift: 1 },
+  { id: 'class-3-10a', schoolId: 'school-3', grade: 10, letter: 'A', name: '10-A', studentCount: 24, shift: 1 },
 ];
 
 export const initialCurriculumPlan: CurriculumPlanItem[] = [
@@ -282,8 +300,8 @@ export const initialCurriculumPlan: CurriculumPlanItem[] = [
     code: 'INF',
     subjectName: 'Informatika va axborot texnologiyalari',
     category: 'Aniq',
-    weeklyHoursByGrade: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 1, 9: 2, 10: 2, 11: 2 },
-    totalWeeklyHours: 14,
+    weeklyHoursByGrade: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 1, 6: 1, 7: 1, 8: 1, 9: 2, 10: 2, 11: 2 },
+    totalWeeklyHours: 10,
   },
   {
     id: 'curr-16',
@@ -327,8 +345,8 @@ export const initialCurriculumPlan: CurriculumPlanItem[] = [
     code: 'GEG',
     subjectName: 'Geografiya',
     category: 'Tabiiy',
-    weeklyHoursByGrade: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 2, 7: 1.5, 8: 1.5, 9: 2, 10: 0, 11: 0 },
-    totalWeeklyHours: 7,
+    weeklyHoursByGrade: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 2, 7: 2, 8: 2, 9: 2, 10: 0, 11: 0 },
+    totalWeeklyHours: 8,
   },
   {
     id: 'curr-21',
@@ -336,163 +354,101 @@ export const initialCurriculumPlan: CurriculumPlanItem[] = [
     code: 'IQT',
     subjectName: 'Iqtisodiy bilim asoslari',
     category: 'Tabiiy',
-    weeklyHoursByGrade: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 0.5, 9: 0.5, 10: 0, 11: 0 },
-    totalWeeklyHours: 1,
+    weeklyHoursByGrade: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 1, 9: 1, 10: 0, 11: 0 },
+    totalWeeklyHours: 2,
+  },
+  {
+    id: 'curr-22',
+    orderNumber: 22,
+    code: 'TEX',
+    subjectName: 'Texnologiya',
+    category: 'Sanat_Sport',
+    weeklyHoursByGrade: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 2, 6: 2, 7: 2, 8: 1, 9: 1, 10: 0, 11: 0 },
+    totalWeeklyHours: 12,
+  },
+  {
+    id: 'curr-23',
+    orderNumber: 23,
+    code: 'TAS',
+    subjectName: 'Tasviriy sanʻat',
+    category: 'Sanat_Sport',
+    weeklyHoursByGrade: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 0, 9: 0, 10: 0, 11: 0 },
+    totalWeeklyHours: 7,
+  },
+  {
+    id: 'curr-24',
+    orderNumber: 24,
+    code: 'CHIZ',
+    subjectName: 'Chizmachilik',
+    category: 'Sanat_Sport',
+    weeklyHoursByGrade: { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0, 8: 1, 9: 1, 10: 0, 11: 0 },
+    totalWeeklyHours: 2,
+  },
+  {
+    id: 'curr-25',
+    orderNumber: 25,
+    code: 'MUS',
+    subjectName: 'Musiqa madaniyati',
+    category: 'Sanat_Sport',
+    weeklyHoursByGrade: { 1: 1, 2: 1, 3: 1, 4: 1, 5: 1, 6: 1, 7: 1, 8: 0, 9: 0, 10: 0, 11: 0 },
+    totalWeeklyHours: 7,
+  },
+  {
+    id: 'curr-26',
+    orderNumber: 26,
+    code: 'JIS',
+    subjectName: 'Jismoniy tarbiya',
+    category: 'Sanat_Sport',
+    weeklyHoursByGrade: { 1: 2, 2: 2, 3: 2, 4: 2, 5: 2, 6: 2, 7: 2, 8: 2, 9: 2, 10: 2, 11: 2 },
+    totalWeeklyHours: 22,
   },
 ];
 
-export const initialTeachers: Teacher[] = [
-  // School 1 Teachers
-  {
-    id: 'tch-1',
-    schoolId: 'school-1',
-    firstName: 'Dilfuza',
-    lastName: 'Qosimova',
-    middleName: 'Anvarovna',
-    type: 'boshlangich',
-    subjectIds: ['subj-1', 'subj-2', 'subj-11', 'subj-12'], // Primary subject portfolio
-    dualQualification: false,
-    canTakePrimaryClasses: false,
-    scores: [
-      { requirementId: 'req-1', points: 30, note: 'Oliy toifa' },
-      { requirementId: 'req-3', points: 15, note: "Respublika g'olibi" },
-      { requirementId: 'req-5', points: 10, note: 'Uslubiy qo\'llanma muallifi' },
-    ],
-    totalScore: 55,
-    maxHoursStandard: 18,
-    allowOverloadUpTo30: false,
-    phone: '+998 90 123-45-67',
-    status: 'faol',
-  },
-  {
-    id: 'tch-2',
-    schoolId: 'school-1',
-    firstName: 'Zulxumor',
-    lastName: 'Abdullayeva',
-    middleName: 'Gʻafurovna',
-    type: 'boshlangich',
-    subjectIds: ['subj-1', 'subj-2', 'subj-12'],
-    dualQualification: false,
-    canTakePrimaryClasses: false,
-    scores: [
-      { requirementId: 'req-1', points: 20, note: '1-toifa' },
-      { requirementId: 'req-5', points: 5 },
-    ],
-    totalScore: 25,
-    maxHoursStandard: 18,
-    allowOverloadUpTo30: false,
-    phone: '+998 91 234-56-78',
-    status: 'faol',
-  },
-  {
-    id: 'tch-3',
-    schoolId: 'school-1',
-    firstName: 'Jasur',
-    lastName: 'Tursunov',
-    middleName: 'Sherzodovich',
-    type: 'yuqori',
-    subjectIds: ['subj-5'], // English
-    dualQualification: true, // Dual diploma for primary + upper English teaching
-    dualQualificationSubjectIds: ['subj-5', 'subj-2'],
-    canTakePrimaryClasses: true, // Multi-select feature: allows taking primary grade classes
-    scores: [
-      { requirementId: 'req-1', points: 30, note: 'Oliy toifa' },
-      { requirementId: 'req-2', points: 25, note: 'C1 IELTS 8.0' },
-      { requirementId: 'req-3', points: 20 },
-    ],
-    totalScore: 75,
-    maxHoursStandard: 20,
-    allowOverloadUpTo30: true,
-    phone: '+998 93 345-67-89',
-    status: 'faol',
-  },
-  {
-    id: 'tch-4',
-    schoolId: 'school-1',
-    firstName: 'Sardor',
-    lastName: 'Eshmov',
-    middleName: 'Olimovich',
-    type: 'yuqori',
-    subjectIds: ['subj-12', 'subj-13', 'subj-14'], // Math, Algebra, Geometry
-    dualQualification: true,
-    dualQualificationSubjectIds: ['subj-12'],
-    canTakePrimaryClasses: false,
-    scores: [
-      { requirementId: 'req-1', points: 30 },
-      { requirementId: 'req-4', points: 15, note: 'OTJ 82% kirish' },
-    ],
-    totalScore: 45,
-    maxHoursStandard: 20,
-    allowOverloadUpTo30: false,
-    phone: '+998 94 456-78-90',
-    status: 'faol',
-  },
-  {
-    id: 'tch-5',
-    schoolId: 'school-1',
-    firstName: 'Malika',
-    lastName: 'Raximova',
-    middleName: 'Ilhomovna',
-    type: 'yuqori',
-    subjectIds: ['subj-15'], // IT
-    dualQualification: false,
-    canTakePrimaryClasses: false,
-    scores: [
-      { requirementId: 'req-1', points: 20 },
-      { requirementId: 'req-5', points: 10 },
-    ],
-    totalScore: 30,
-    maxHoursStandard: 20,
-    allowOverloadUpTo30: false,
-    phone: '+998 97 567-89-01',
-    status: 'faol',
-  },
-  {
-    id: 'tch-6',
-    schoolId: 'school-1',
-    firstName: 'Nilufar',
-    lastName: 'Sultonova',
-    middleName: 'Bahodirovna',
-    type: 'yuqori',
-    subjectIds: ['subj-16', 'subj-17'], // Fizika, Astronomiya
-    dualQualification: true,
-    dualQualificationSubjectIds: ['subj-16'],
-    canTakePrimaryClasses: false,
-    scores: [
-      { requirementId: 'req-1', points: 20 },
-      { requirementId: 'req-3', points: 10 },
-    ],
-    totalScore: 30,
-    maxHoursStandard: 20,
-    allowOverloadUpTo30: false,
-    phone: '+998 99 678-90-12',
-    status: 'faol',
-  },
-];
+export const initialTeachers: Teacher[] = [];
 
+// Initial waived hours linked to real generated teacher IDs in school-1
 export const initialWaivedHours: WaivedHoursLog[] = [
   {
     id: 'waived-1',
     schoolId: 'school-1',
-    teacherId: 'tch-2',
+    teacherId: 'sample-tch-school-1-1', // Malika Rahimova (1-4 Boshlang'ich)
     subjectId: 'subj-1', // Ona tili
-    classId: 'class-1-2a',
+    classId: 'class-1-1a',
+    groupIndex: 0,
     hoursCount: 4,
-    reason: 'Salomatlik holatiga koʻra dars soatidan voz kechdi',
-    date: '2026-07-15',
-    status: 'tasdiqlangan',
-    notes: "Dars soati 3271 tartibi bo'yicha keyingi hodimga qayta taqsimlandi",
+    reason: 'Salomatlik holatiga koʻra 1-A sinf Ona tili soatidan voz kechdi',
+    date: '2026-08-25',
+    status: 'kutilmoqda',
+    notes: 'PQ-3271 nizomi boʻyicha keyingi yuqori balli boshlangʻich oʻqituvchiga taqsimlanishi kutilmoqda',
   },
   {
     id: 'waived-2',
     schoolId: 'school-1',
-    teacherId: 'tch-5',
-    subjectId: 'subj-15',
+    teacherId: 'sample-tch-school-1-11', // Jamshid Karimov (5-11 Matematika)
+    subjectId: 'subj-12', // Matematika
     classId: 'class-1-5a',
-    hoursCount: 2,
-    reason: 'Malaka oshirish kursiga yuborilganligi sababli',
-    date: '2026-07-20',
+    groupIndex: 0,
+    hoursCount: 5,
+    reason: 'Malaka oshirish va metodik ishlar sababli yuklamani kamaytirish',
+    date: '2026-08-26',
     status: 'kutilmoqda',
+    notes: '5-A sinf Matematika (5 soat) PQ-3271 boʻyicha avtomatik qayta taqsimotga tayyor',
+  },
+  {
+    id: 'waived-3',
+    schoolId: 'school-1',
+    teacherId: 'sample-tch-school-1-23', // Dildora Usmonova (Chet tili)
+    subjectId: 'subj-5', // Chet tili (Ingliz tili)
+    classId: 'class-1-6a',
+    groupIndex: 1,
+    hoursCount: 4,
+    reason: 'Shaxsiy ariza asosida qoʻshimcha guruhdan voz kechdi',
+    date: '2026-08-20',
+    status: 'qayta_taqsimlangan',
+    reassignedTeacherId: 'sample-tch-school-1-24', // Nilufar Yuldashova
+    redistributionMethod: 'avtomatik_3271',
+    redistributionReason: 'PQ-3271 #2 ustuvorlik: 80 ball, toifa sanasi 2020-07-15, asosiy fan mosligi',
+    notes: 'PQ-3271 tartibi boʻyicha Nilufar Yuldashovaga avtomatik biriktirildi',
   },
 ];
 
@@ -504,23 +460,25 @@ export const initialUsers: User[] = [
     password: 'admin',
     role: 'super_admin',
     schoolId: null,
+    teacherId: null,
     permissions: [
-      'dashboard', 'teachers', 'requirements', 'waived', 'users', 
-      'schools', 'subjects', 'classes', 'curriculum', 'distribution', 'reports', 'ustama823', 'vacancies'
+      'dashboard', 'teachers', 'requirements', 'waived', 'users',
+      'schools', 'subjects', 'classes', 'curriculum', 'distribution', 'reports', 'ustama823', 'vacancies',
     ],
     active: true,
     createdAt: '2026-01-01',
   },
   {
     id: 'usr-2',
-    fullName: 'Karimov Nodir (1-maktab)',
+    fullName: 'Karimov Nodir (1-maktab direktori)',
     username: 'maktab1_admin',
     password: '123',
     role: 'school_admin',
     schoolId: 'school-1',
+    teacherId: null,
     permissions: [
-      'dashboard', 'teachers', 'requirements', 'waived', 
-      'subjects', 'classes', 'curriculum', 'distribution', 'reports', 'ustama823', 'vacancies'
+      'dashboard', 'teachers', 'requirements', 'waived',
+      'subjects', 'classes', 'curriculum', 'distribution', 'reports', 'ustama823', 'vacancies',
     ],
     active: true,
     createdAt: '2026-01-05',
@@ -532,16 +490,53 @@ export const initialUsers: User[] = [
     password: '123',
     role: 'methodist',
     schoolId: 'school-1',
-    permissions: ['dashboard', 'teachers', 'requirements', 'curriculum', 'distribution', 'reports', 'vacancies'],
+    teacherId: null,
+    permissions: ['dashboard', 'teachers', 'requirements', 'waived', 'curriculum', 'distribution', 'reports', 'vacancies'],
     active: true,
     createdAt: '2026-02-10',
+  },
+  {
+    id: 'usr-4',
+    fullName: 'Karimov Jamshid (Oʻqituvchi 5-11)',
+    username: 'oqituvchi1',
+    password: '123',
+    role: 'teacher',
+    schoolId: 'school-1',
+    teacherId: 'sample-tch-school-1-11',
+    permissions: ['teacher_portal'],
+    active: true,
+    createdAt: '2026-02-15',
+  },
+  {
+    id: 'usr-5',
+    fullName: 'Rahimova Malika (Boshlangʻich 1-4)',
+    username: 'boshlangich1',
+    password: '123',
+    role: 'teacher',
+    schoolId: 'school-1',
+    teacherId: 'sample-tch-school-1-1',
+    permissions: ['teacher_portal'],
+    active: true,
+    createdAt: '2026-02-15',
+  },
+  {
+    id: 'usr-6',
+    fullName: 'XTB Kuzatuvchi (Tekshiruvchi)',
+    username: 'kuzatuvchi',
+    password: '123',
+    role: 'viewer',
+    schoolId: 'school-1',
+    teacherId: null,
+    permissions: ['dashboard', 'distribution', 'reports', 'vacancies', 'waived'],
+    active: true,
+    createdAt: '2026-02-20',
   },
 ];
 
 export const initialSettings: Record<string, DistributionSettings> = {
   'school-1': {
     schoolId: 'school-1',
-    allow30HoursOverload: false, // 30 soatgacha to'ldirish rejimi toggle
+    allow30HoursOverload: false,
     primaryMaxHours: 18,
     upperMaxHours: 20,
     customMaxHours: 30,
@@ -565,65 +560,4 @@ export const initialSettings: Record<string, DistributionSettings> = {
   },
 };
 
-export const initialVacancies: Vacancy[] = [
-  {
-    id: 'vac-1',
-    schoolId: 'school-1',
-    subjectId: 'subj-5', // Chet tili
-    subjectName: 'Chet tili (Ingliz tili)',
-    gradeRange: '5-11 sinflar',
-    vacantHours: 18,
-    qualificationRequired: 'C1 sertifikati yoki Oliy toifa',
-    status: 'e_konkurs',
-    rateEstimate: '1.0 stavka (18 soat)',
-    postedDate: '2026-03-01',
-    deadlineDate: '2026-03-25',
-    description: 'Ish.mehnat.uz e-konkurs platformasiga eʼlon berilgan boʻsh dars soati. B2/C1 milliy yoki xalqaro sertifikatli mutaxassislarga ustuvorlik beriladi.',
-    autoDetected: false,
-  },
-  {
-    id: 'vac-2',
-    schoolId: 'school-1',
-    subjectId: 'subj-15', // Informatika
-    subjectName: 'Informatika va axborot texnologiyalari',
-    gradeRange: '5-11 sinflar',
-    vacantHours: 12,
-    qualificationRequired: 'Oliy maʼlumotli / Oliy yoki 1-toifa',
-    status: 'ochiq',
-    rateEstimate: '0.66 stavka (12 soat)',
-    postedDate: '2026-03-05',
-    deadlineDate: '2026-03-30',
-    description: 'Boʻlinadigan IT dars guruhi uchun qoʻshimcha oʻqituvchi vakansiyasi.',
-    autoDetected: true,
-  },
-  {
-    id: 'vac-3',
-    schoolId: 'school-1',
-    subjectId: 'subj-16', // Fizika
-    subjectName: 'Fizika',
-    gradeRange: '7-11 sinflar',
-    vacantHours: 10,
-    qualificationRequired: 'Oliy maʼlumotli oʻqituvchi',
-    status: 'jarayonda',
-    rateEstimate: '0.55 stavka (10 soat)',
-    postedDate: '2026-03-10',
-    deadlineDate: '2026-03-28',
-    description: 'Hujjatlar qabul qilinmoqda, suhbat jarayoni belgilangan.',
-    autoDetected: true,
-  },
-  {
-    id: 'vac-4',
-    schoolId: 'school-2',
-    subjectId: 'subj-12', // Matematika
-    subjectName: 'Matematika',
-    gradeRange: '5-11 sinflar',
-    vacantHours: 24,
-    qualificationRequired: 'Oliy toifa / Sertifikatli',
-    status: 'ochiq',
-    rateEstimate: '1.33 stavka (24 soat)',
-    postedDate: '2026-03-02',
-    deadlineDate: '2026-03-22',
-    description: '15-sonli maktabda dars yuklamasi yetishmasligi sababli ochiq vakansiya.',
-    autoDetected: false,
-  }
-];
+export const initialVacancies: Vacancy[] = [];

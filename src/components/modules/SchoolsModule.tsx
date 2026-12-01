@@ -1,21 +1,54 @@
 import React, { useState } from 'react';
-import { School } from '../../types';
-import { Building2, Plus, Edit, Trash2, CheckCircle2, Phone, Mail, Users, MapPin, X } from 'lucide-react';
+import {
+  School,
+  Teacher,
+  SchoolClass,
+  Subject,
+  CurriculumPlanItem,
+  WorkloadAllocation,
+  DistributionSettings,
+} from '../../types';
+import { evaluateAllocationsSnapshot } from '../../utils/distributionEngine';
+import {
+  Building2,
+  Plus,
+  Edit,
+  Trash2,
+  CheckCircle2,
+  Phone,
+  Users,
+  MapPin,
+  X,
+} from 'lucide-react';
 
 interface SchoolsModuleProps {
   schools: School[];
   activeSchoolId: string;
+  teachers: Teacher[];
+  classes: SchoolClass[];
+  subjects: Subject[];
+  curriculumPlan: CurriculumPlanItem[];
+  allocations: WorkloadAllocation[];
+  settingsMap: Record<string, DistributionSettings>;
   onSelectActiveSchool: (id: string) => void;
   onSaveSchool: (school: School) => void;
   onDeleteSchool: (id: string) => void;
+  onNotify?: (msg: string, type?: 'success' | 'info' | 'warning') => void;
 }
 
 export const SchoolsModule: React.FC<SchoolsModuleProps> = ({
   schools,
   activeSchoolId,
+  teachers,
+  classes,
+  subjects,
+  curriculumPlan,
+  allocations,
+  settingsMap,
   onSelectActiveSchool,
   onSaveSchool,
   onDeleteSchool,
+  onNotify,
 }) => {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingSchool, setEditingSchool] = useState<Partial<School> | null>(null);
@@ -57,45 +90,46 @@ export const SchoolsModule: React.FC<SchoolsModuleProps> = ({
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name || !number) {
-      alert('Iltimos, maktab nomi va raqamini kiriting!');
+    if (!name.trim() || !number.trim()) {
+      onNotify?.('Iltimos, maktab nomi va raqamini kiriting!', 'warning');
       return;
     }
 
     const newSchool: School = {
       id: editingSchool?.id || `school-${Date.now()}`,
-      number,
-      name,
-      region,
-      district,
-      principalName,
-      phone,
-      email,
+      number: number.trim(),
+      name: name.trim(),
+      region: region.trim(),
+      district: district.trim(),
+      principalName: principalName.trim(),
+      phone: phone.trim(),
+      email: email.trim(),
       studentCount: Number(studentCount) || 500,
       active: true,
     };
 
     onSaveSchool(newSchool);
     setIsModalOpen(false);
+    onNotify?.('Maktab maʼlumotlari saqlandi.', 'success');
   };
 
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900 border border-slate-800 p-5 rounded-2xl">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-white border border-slate-200 p-5 rounded-2xl shadow-xs">
         <div>
-          <h2 className="text-xl font-bold text-white flex items-center gap-2">
-            <Building2 className="w-6 h-6 text-emerald-400" />
-            Tizimdagi Maktablar Roʻyxati
+          <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+            <Building2 className="w-5 h-5 text-blue-600" />
+            <span>Tizimdagi Maktablar Roʻyxati va Jonli Koʻrsatkichlar</span>
           </h2>
-          <p className="text-xs text-slate-400 mt-1">
-            Har bir maktab maʼlumotlari va dars soatlari taqsimoti alohida isolatsiyalangan holda ishlaydi
+          <p className="text-xs text-slate-500 mt-0.5">
+            Har bir maktabning sinflari, oʻqituvchilari va 1-4 / 5-11 dars taqsimoti alohida yuritiladi
           </p>
         </div>
 
         <button
           onClick={openCreateModal}
-          className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-4 py-2.5 rounded-xl text-xs flex items-center space-x-2 transition shadow-md shrink-0"
+          className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-1.5 transition shadow-xs shrink-0 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>Yangi Maktab Qoʻshish</span>
@@ -106,55 +140,96 @@ export const SchoolsModule: React.FC<SchoolsModuleProps> = ({
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
         {schools.map((school) => {
           const isActive = school.id === activeSchoolId;
+          const schClasses = classes.filter((c) => c.schoolId === school.id);
+          const schSettings = settingsMap[school.id] || {
+            schoolId: school.id,
+            allow30HoursOverload: false,
+            primaryMaxHours: 18,
+            upperMaxHours: 20,
+            customMaxHours: 30,
+            autoPrioritizeScore: true,
+          };
+          const snapshot = evaluateAllocationsSnapshot(
+            school.id,
+            classes,
+            subjects,
+            teachers,
+            curriculumPlan,
+            schSettings,
+            allocations
+          );
 
           return (
             <div
               key={school.id}
-              className={`bg-slate-900 border rounded-2xl p-5 transition flex flex-col justify-between space-y-4 relative ${
-                isActive
-                  ? 'border-emerald-500 shadow-lg shadow-emerald-950/50 bg-gradient-to-b from-slate-900 to-emerald-950/20'
-                  : 'border-slate-800 hover:border-slate-700'
+              className={`bg-white border rounded-2xl p-5 transition flex flex-col justify-between space-y-4 shadow-xs ${
+                isActive ? 'border-blue-500 ring-2 ring-blue-100' : 'border-slate-200 hover:border-slate-300'
               }`}
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="bg-emerald-950 text-emerald-400 text-[10px] font-mono font-bold px-2.5 py-0.5 rounded border border-emerald-500/30">
+                  <span className="bg-blue-50 text-blue-700 text-[10px] font-mono font-bold px-2.5 py-0.5 rounded-lg border border-blue-200">
                     {school.number}
                   </span>
                   {isActive && (
-                    <span className="bg-emerald-500 text-slate-950 text-[10px] font-extrabold px-2 py-0.5 rounded flex items-center gap-1">
+                    <span className="bg-emerald-100 text-emerald-800 text-[10px] font-bold px-2 py-0.5 rounded-full flex items-center gap-1">
                       <CheckCircle2 className="w-3 h-3" /> FAOL MAKTAB
                     </span>
                   )}
                 </div>
 
-                <h3 className="text-base font-bold text-white leading-snug">{school.name}</h3>
+                <h3 className="text-sm font-bold text-slate-900 leading-snug">{school.name}</h3>
 
-                <div className="space-y-1.5 text-xs text-slate-400">
+                <div className="space-y-1 text-xs text-slate-500">
                   <div className="flex items-center gap-2">
-                    <MapPin className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <MapPin className="w-3.5 h-3.5 text-blue-600 shrink-0" />
                     <span>
                       {school.region}, {school.district}
                     </span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Users className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <Users className="w-3.5 h-3.5 text-blue-600 shrink-0" />
                     <span>Direktor: {school.principalName || 'Koʻrsatilmagan'}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Phone className="w-3.5 h-3.5 text-emerald-400 shrink-0" />
+                    <Phone className="w-3.5 h-3.5 text-blue-600 shrink-0" />
                     <span>{school.phone}</span>
                   </div>
                 </div>
+
+                {/* Live Mini Stats */}
+                <div className="grid grid-cols-3 gap-2 pt-2 text-center text-[11px]">
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-2">
+                    <div className="text-[9px] text-slate-500 uppercase font-bold">Sinflar</div>
+                    <div className="font-mono font-black text-slate-900">{schClasses.length}</div>
+                  </div>
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-2">
+                    <div className="text-[9px] text-slate-500 uppercase font-bold">Pedagog</div>
+                    <div className="font-mono font-black text-blue-700">
+                      {snapshot.stats.teachersCount}
+                    </div>
+                  </div>
+                  <div className="bg-slate-50 border border-slate-200 rounded-xl p-2">
+                    <div className="text-[9px] text-slate-500 uppercase font-bold">Qamrov</div>
+                    <div className="font-mono font-black text-emerald-700">
+                      {snapshot.stats.assignedPercentage}%
+                    </div>
+                  </div>
+                </div>
+                <div className="flex justify-between text-[10px] font-mono text-slate-500 px-1">
+                  <span>1-4: {snapshot.stats.primaryAssignedHours}h</span>
+                  <span>5-11: {snapshot.stats.upperAssignedHours}h</span>
+                  <span className="text-rose-600">Vakant: {snapshot.stats.totalUnassignedHours}h</span>
+                </div>
               </div>
 
-              <div className="pt-3 border-t border-slate-800 flex items-center justify-between">
+              <div className="pt-3 border-t border-slate-100 flex items-center justify-between">
                 <button
                   onClick={() => onSelectActiveSchool(school.id)}
-                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition ${
+                  className={`px-3 py-1.5 rounded-xl text-xs font-bold transition cursor-pointer ${
                     isActive
-                      ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/30 cursor-default'
-                      : 'bg-slate-800 text-slate-200 hover:bg-emerald-500 hover:text-slate-950'
+                      ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                      : 'bg-blue-600 hover:bg-blue-700 text-white'
                   }`}
                 >
                   {isActive ? 'Ayni vaqtda faol' : 'Maktabga oʻtish'}
@@ -163,13 +238,13 @@ export const SchoolsModule: React.FC<SchoolsModuleProps> = ({
                 <div className="flex items-center space-x-1">
                   <button
                     onClick={() => openEditModal(school)}
-                    className="p-1.5 hover:bg-slate-800 rounded-lg text-slate-300 hover:text-emerald-400 transition"
+                    className="p-1.5 hover:bg-slate-100 rounded-lg text-slate-500 hover:text-blue-600 cursor-pointer"
                   >
                     <Edit className="w-4 h-4" />
                   </button>
                   <button
                     onClick={() => onDeleteSchool(school.id)}
-                    className="p-1.5 hover:bg-slate-800 rounded-lg text-slate-400 hover:text-rose-400 transition"
+                    className="p-1.5 hover:bg-rose-50 rounded-lg text-slate-400 hover:text-rose-600 cursor-pointer"
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -182,134 +257,113 @@ export const SchoolsModule: React.FC<SchoolsModuleProps> = ({
 
       {/* Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl w-full max-w-lg p-6 text-white space-y-5 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-800 pb-3">
-              <h3 className="text-base font-bold text-emerald-400 flex items-center gap-2">
+        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="bg-white border border-slate-200 rounded-2xl w-full max-w-lg p-6 text-slate-900 space-y-4 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3">
+              <h3 className="text-base font-bold text-blue-600 flex items-center gap-2">
                 <Building2 className="w-5 h-5" />
-                {editingSchool ? 'Maktab Maʼlumotlarini Tahrirlash' : 'Yangi Maktab Roʻyxatga Olish'}
+                {editingSchool ? 'Maktabni Tahrirlash' : 'Yangi Maktab'}
               </h3>
               <button
                 onClick={() => setIsModalOpen(false)}
-                className="p-1 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition"
+                className="p-1 text-slate-400 hover:text-slate-600 cursor-pointer"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-3 text-xs">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">
-                    Maktab Raqami / Kodi *
-                  </label>
+                  <label className="block font-semibold text-slate-700 mb-1">Maktab Raqami *</label>
                   <input
                     type="text"
                     required
                     value={number}
                     onChange={(e) => setNumber(e.target.value)}
-                    placeholder="Masalan: 1-sonli"
-                    className="w-full bg-slate-950 text-slate-200 text-xs px-3 py-2 rounded-lg border border-slate-800 focus:outline-none focus:border-emerald-500 font-mono"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">
-                    Oʻquvchilar Soni
-                  </label>
+                  <label className="block font-semibold text-slate-700 mb-1">Oʻquvchilar soni</label>
                   <input
                     type="number"
                     value={studentCount}
                     onChange={(e) => setStudentCount(Number(e.target.value))}
-                    className="w-full bg-slate-950 text-slate-200 text-xs px-3 py-2 rounded-lg border border-slate-800 focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2"
                   />
                 </div>
               </div>
-
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">
-                  Maktab Toʻliq Nomi *
-                </label>
+                <label className="block font-semibold text-slate-700 mb-1">Toʻliq Nomi *</label>
                 <input
                   type="text"
                   required
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="Masalan: 1-sonli ixtisoslashtirilgan maktab"
-                  className="w-full bg-slate-950 text-slate-200 text-xs px-3 py-2 rounded-lg border border-slate-800 focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2"
                 />
               </div>
-
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Viloyat</label>
+                  <label className="block font-semibold text-slate-700 mb-1">Viloyat</label>
                   <input
                     type="text"
                     value={region}
                     onChange={(e) => setRegion(e.target.value)}
-                    placeholder="Toshkent shahri"
-                    className="w-full bg-slate-950 text-slate-200 text-xs px-3 py-2 rounded-lg border border-slate-800 focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">Tuman / Shahar</label>
+                  <label className="block font-semibold text-slate-700 mb-1">Tuman</label>
                   <input
                     type="text"
                     value={district}
                     onChange={(e) => setDistrict(e.target.value)}
-                    placeholder="Yunusobod tumani"
-                    className="w-full bg-slate-950 text-slate-200 text-xs px-3 py-2 rounded-lg border border-slate-800 focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2"
                   />
                 </div>
               </div>
-
               <div>
-                <label className="block text-xs font-medium text-slate-300 mb-1">
-                  Maktab Direktori F.I.Sh.
-                </label>
+                <label className="block font-semibold text-slate-700 mb-1">Direktor F.I.Sh.</label>
                 <input
                   type="text"
                   value={principalName}
                   onChange={(e) => setPrincipalName(e.target.value)}
-                  placeholder="Karimov Nodir"
-                  className="w-full bg-slate-950 text-slate-200 text-xs px-3 py-2 rounded-lg border border-slate-800 focus:outline-none focus:border-emerald-500"
+                  className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2"
                 />
               </div>
-
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">
-                    Telefon raqam
-                  </label>
+                  <label className="block font-semibold text-slate-700 mb-1">Telefon</label>
                   <input
                     type="text"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    className="w-full bg-slate-950 text-slate-200 text-xs px-3 py-2 rounded-lg border border-slate-800 focus:outline-none focus:border-emerald-500 font-mono"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 font-mono"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-300 mb-1">E-mail</label>
+                  <label className="block font-semibold text-slate-700 mb-1">E-mail</label>
                   <input
                     type="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
-                    placeholder="school@uzedu.uz"
-                    className="w-full bg-slate-950 text-slate-200 text-xs px-3 py-2 rounded-lg border border-slate-800 focus:outline-none focus:border-emerald-500"
+                    className="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2"
                   />
                 </div>
               </div>
-
-              <div className="flex items-center justify-end space-x-3 pt-3 border-t border-slate-800">
+              <div className="flex justify-end gap-2 pt-3 border-t border-slate-100">
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 rounded-xl text-xs font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 transition"
+                  className="px-4 py-2 rounded-xl bg-slate-100 text-slate-700 font-semibold cursor-pointer"
                 >
                   Bekor qilish
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-slate-950 hover:bg-emerald-400 transition"
+                  className="px-5 py-2 rounded-xl bg-blue-600 text-white font-bold cursor-pointer"
                 >
                   Saqlash
                 </button>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import {
   School,
   Teacher,
@@ -6,529 +6,534 @@ import {
   Subject,
   CurriculumPlanItem,
   WorkloadAllocation,
+  DistributionSettings,
+  WaivedHoursLog,
+  User,
 } from '../../types';
-import * as XLSX from 'xlsx';
 import {
-  FileSpreadsheet,
-  Download,
+  evaluateAllocationsSnapshot,
+  getTeacherCategoryLabel,
+} from '../../utils/distributionEngine';
+import {
+  exportDistributionToExcel,
+  exportPrimaryOnlyToExcel,
+  exportUpperOnlyToExcel,
+  exportAllSchoolsMultiSheetExcel,
+  exportWaivedHoursToExcel,
+} from '../../utils/excelExporter';
+import {
+  FileDown,
   Printer,
-  Building2,
-  Users,
   GraduationCap,
   Layers,
-  Sparkles,
-  CheckCircle2,
-  FileCheck,
-  Table,
+  Users,
+  Building2,
+  History,
+  FileSpreadsheet,
+  BookOpen,
 } from 'lucide-react';
 
 interface ReportsModuleProps {
-  school: School;
-  allSchools?: School[];
+  schools: School[];
+  activeSchoolId: string;
   teachers: Teacher[];
   classes: SchoolClass[];
   subjects: Subject[];
   curriculumPlan: CurriculumPlanItem[];
   allocations: WorkloadAllocation[];
+  waivedHours: WaivedHoursLog[];
+  settingsMap: Record<string, DistributionSettings>;
+  currentUser: User;
 }
 
+type ReportTab = 'primary_1_4' | 'upper_5_11' | 'all_teachers' | 'by_class' | 'waived' | 'all_schools';
+
 export const ReportsModule: React.FC<ReportsModuleProps> = ({
-  school,
-  allSchools = [],
+  schools,
+  activeSchoolId,
   teachers,
   classes,
   subjects,
   curriculumPlan,
   allocations,
+  waivedHours,
+  settingsMap,
+  currentUser,
 }) => {
-  const [reportType, setReportType] = useState<'teacher' | 'class' | 'summary' | 'multi_sheets'>('multi_sheets');
+  const isSuperAdmin = currentUser.role === 'super_admin';
+  const [activeTab, setActiveTab] = useState<ReportTab>('primary_1_4');
+  const [selectedSchoolId, setSelectedSchoolId] = useState<string>(activeSchoolId);
 
-  const effectiveSchools = allSchools.length > 0 ? allSchools : [school];
-  const schoolTeachers = teachers.filter((t) => t.schoolId === school.id);
-  const schoolClasses = classes.filter((c) => c.schoolId === school.id);
-  const schoolAllocations = allocations.filter((a) => a.schoolId === school.id);
+  const effectiveSchoolId = isSuperAdmin ? selectedSchoolId : activeSchoolId;
+  const activeSchool = schools.find((s) => s.id === effectiveSchoolId) || schools[0];
 
-  // Single School Excel export
-  const exportSingleSchoolToExcel = (targetSchool: School) => {
-    const tTeachers = teachers.filter((t) => t.schoolId === targetSchool.id);
-    const tClasses = classes.filter((c) => c.schoolId === targetSchool.id);
-    const tAllocations = allocations.filter((a) => a.schoolId === targetSchool.id);
+  const getSchoolSettings = (schId: string): DistributionSettings =>
+    settingsMap[schId] || {
+      schoolId: schId,
+      allow30HoursOverload: false,
+      primaryMaxHours: 18,
+      upperMaxHours: 20,
+      customMaxHours: 30,
+      autoPrioritizeScore: true,
+    };
 
-    const fileName = `${targetSchool.number}_Maktab_Hisoboti_${Date.now()}.xlsx`;
-    const workbook = XLSX.utils.book_new();
+  const activeDist = useMemo(
+    () =>
+      evaluateAllocationsSnapshot(
+        activeSchool.id,
+        classes,
+        subjects,
+        teachers,
+        curriculumPlan,
+        getSchoolSettings(activeSchool.id),
+        allocations
+      ),
+    [activeSchool.id, classes, subjects, teachers, curriculumPlan, settingsMap, allocations]
+  );
 
-    // Sheet 1: Teachers
-    const teacherData = tTeachers.map((t, idx) => {
-      const myAllocations = tAllocations.filter((a) => a.teacherId === t.id);
-      const assignedHours = myAllocations.reduce((sum, a) => sum + a.hours, 0);
+  const schoolClasses = useMemo(
+    () =>
+      classes
+        .filter((c) => c.schoolId === activeSchool.id)
+        .sort((a, b) => (a.grade !== b.grade ? a.grade - b.grade : a.letter.localeCompare(b.letter))),
+    [classes, activeSchool.id]
+  );
 
-      const assignedDetails = myAllocations
-        .map((a) => {
-          const cls = classes.find((c) => c.id === a.classId);
-          const subj = subjects.find((s) => s.id === a.subjectId);
-          return `${cls?.name || ''}-${subj?.name || ''} (${a.hours}h)`;
-        })
-        .join(', ');
+  const schoolTeachers = useMemo(
+    () => teachers.filter((t) => t.schoolId === activeSchool.id),
+    [teachers, activeSchool.id]
+  );
 
-      return {
-        'T/r': idx + 1,
-        'Xodim F.I.Sh.': `${t.lastName} ${t.firstName} ${t.middleName}`,
-        Toifasi: t.type === 'boshlangich' ? 'Boshlangʻich (1-4)' : 'Yuqori sinf (5-11)',
-        'PQ-3271 Balli': t.totalScore,
-        'Biriktirilgan Soat (Jami)': assignedHours,
-        'Maksimal Limit': t.maxHoursStandard,
-        'Biriktirilgan Sinflar va Fanlar': assignedDetails || 'Biriktirilmagan',
-      };
-    });
+  const schoolWaived = useMemo(
+    () => waivedHours.filter((w) => w.schoolId === activeSchool.id),
+    [waivedHours, activeSchool.id]
+  );
 
-    const teacherWS = XLSX.utils.json_to_sheet(teacherData);
-    XLSX.utils.book_append_sheet(workbook, teacherWS, 'Oqituvchilar');
+  const classGradeMap = useMemo(() => {
+    const m = new Map<string, number>();
+    schoolClasses.forEach((c) => m.set(c.id, c.grade));
+    return m;
+  }, [schoolClasses]);
 
-    // Sheet 2: Classes
-    const classData = tClasses.flatMap((cls) => {
-      const clsAllocations = tAllocations.filter((a) => a.classId === cls.id);
-      return clsAllocations.map((a) => {
-        const subj = subjects.find((s) => s.id === a.subjectId);
-        const t = teachers.find((tch) => tch.id === a.teacherId);
+  const primaryTeachersSummary = useMemo(
+    () => activeDist.teacherSummary.filter((ts) => ts.primaryHours > 0 || ts.teacher.type === 'boshlangich'),
+    [activeDist.teacherSummary]
+  );
 
-        return {
-          Sinf: cls.name,
-          Fan: subj?.name || '',
-          Guruh: a.groupIndex > 0 ? `${a.groupIndex}-guruh` : 'Butun sinf',
-          'Haftalik Soat': a.hours,
-          'Biriktirilgan Oʻqituvchi': t
-            ? `${t.lastName} ${t.firstName} (${t.totalScore}b)`
-            : 'Biriktirilmagan',
-        };
-      });
-    });
+  const upperTeachersSummary = useMemo(
+    () => activeDist.teacherSummary.filter((ts) => ts.upperHours > 0 || ts.teacher.type === 'yuqori'),
+    [activeDist.teacherSummary]
+  );
 
-    const classWS = XLSX.utils.json_to_sheet(classData);
-    XLSX.utils.book_append_sheet(workbook, classWS, 'Sinflar');
-
-    XLSX.writeFile(workbook, fileName);
-  };
-
-  // Special ALL SCHOOLS MULTI-SHEET Excel export
-  const exportAllSchoolsMultiSheet = () => {
-    const workbook = XLSX.utils.book_new();
-
-    // 1. Master Consolidated Sheet (Barcha Maktablar Yig'masi)
-    const summarySheetData = effectiveSchools.map((sch, idx) => {
-      const schTeachers = teachers.filter((t) => t.schoolId === sch.id);
+  const allSchoolsOverview = useMemo(() => {
+    return schools.map((sch) => {
+      const res = evaluateAllocationsSnapshot(
+        sch.id,
+        classes,
+        subjects,
+        teachers,
+        curriculumPlan,
+        getSchoolSettings(sch.id),
+        allocations
+      );
       const schClasses = classes.filter((c) => c.schoolId === sch.id);
-      const schAllocations = allocations.filter((a) => a.schoolId === sch.id);
-      const totalHours = schAllocations.reduce((sum, a) => (a.teacherId ? sum + a.hours : sum), 0);
-      const avgScore =
-        schTeachers.length > 0
-          ? Math.round(
-              (schTeachers.reduce((s, t) => s + t.totalScore, 0) / schTeachers.length) * 10
-            ) / 10
-          : 0;
-
       return {
-        'T/r': idx + 1,
-        'Maktab Nomi / kodi': sch.name,
-        'Maktab Raqami': sch.number,
-        Viloyat: sch.region,
-        Tuman: sch.district,
-        'Jami Oʻqituvchilar Soni': schTeachers.length,
-        'Jami Sinflar Soni': schClasses.length,
-        'Taqsimlangan Jami Dars Soati': totalHours,
-        'Oʻrtacha PQ-3271 Balli': avgScore,
+        school: sch,
+        primaryClasses: schClasses.filter((c) => c.grade <= 4).length,
+        upperClasses: schClasses.filter((c) => c.grade >= 5).length,
+        res,
       };
     });
+  }, [schools, classes, subjects, teachers, curriculumPlan, settingsMap, allocations]);
 
-    const summaryWS = XLSX.utils.json_to_sheet(summarySheetData);
-    XLSX.utils.book_append_sheet(workbook, summaryWS, '📊 Barcha Maktablar Yigmasi');
-
-    // 2. Individual Sheet per School
-    effectiveSchools.forEach((sch) => {
-      const schTeachers = teachers.filter((t) => t.schoolId === sch.id);
-      const schAllocations = allocations.filter((a) => a.schoolId === sch.id);
-
-      const sheetData = schTeachers.map((t, idx) => {
-        const tAllocations = schAllocations.filter((a) => a.teacherId === t.id);
-        const assignedHours = tAllocations.reduce((sum, a) => sum + a.hours, 0);
-
-        const assignedDetails = tAllocations
-          .map((a) => {
-            const cls = classes.find((c) => c.id === a.classId);
-            const subj = subjects.find((s) => s.id === a.subjectId);
-            return `${cls?.name || ''}-${subj?.name || ''} (${a.hours}h)`;
-          })
-          .join(', ');
-
-        return {
-          'T/r': idx + 1,
-          'Oʻqituvchi F.I.Sh.': `${t.lastName} ${t.firstName} ${t.middleName}`,
-          Toifa: t.type === 'boshlangich' ? 'Boshlangʻich' : 'Yuqori sinf',
-          'PQ-3271 Ball': t.totalScore,
-          'Taqsimlangan Soat': assignedHours,
-          'Max Limit': t.maxHoursStandard,
-          'Biriktirilgan Sinflar va Fanlar': assignedDetails || 'Biriktirilmagan',
-        };
-      });
-
-      // Sheet name limit in Excel is 31 characters
-      const rawSheetName = `Maktab ${sch.number}`.substring(0, 31);
-      const schWS = XLSX.utils.json_to_sheet(sheetData);
-      XLSX.utils.book_append_sheet(workbook, schWS, rawSheetName);
-    });
-
-    // 3. Global Teacher Master Register
-    const allTeachersMasterData = teachers.map((t, idx) => {
-      const sch = effectiveSchools.find((s) => s.id === t.schoolId);
-      const tAllocations = allocations.filter((a) => a.teacherId === t.id);
-      const assignedHours = tAllocations.reduce((sum, a) => sum + a.hours, 0);
-
-      return {
-        'T/r': idx + 1,
-        'Maktab №': sch?.number || '-',
-        'Maktab Nomi': sch?.name || '-',
-        'Oʻqituvchi F.I.Sh.': `${t.lastName} ${t.firstName} ${t.middleName}`,
-        Toifasi: t.type === 'boshlangich' ? 'Boshlangʻich (1-4)' : 'Yuqori sinf (5-11)',
-        'PQ-3271 Balli': t.totalScore,
-        'Jami Biriktirilgan Soat': assignedHours,
-        'Maksimal Limit': t.maxHoursStandard,
-      };
-    });
-
-    const masterTeachersWS = XLSX.utils.json_to_sheet(allTeachersMasterData);
-    XLSX.utils.book_append_sheet(workbook, masterTeachersWS, '📋 Barcha Oqituvchilar');
-
-    // 4. Global Classes Master Register
-    const allClassesMasterData = classes.flatMap((cls) => {
-      const sch = effectiveSchools.find((s) => s.id === cls.schoolId);
-      const clsAllocations = allocations.filter((a) => a.classId === cls.id);
-
-      return clsAllocations.map((a) => {
-        const subj = subjects.find((s) => s.id === a.subjectId);
-        const t = teachers.find((tch) => tch.id === a.teacherId);
-
-        return {
-          'Maktab №': sch?.number || '-',
-          Sinf: cls.name,
-          Fan: subj?.name || '',
-          Guruh: a.groupIndex > 0 ? `${a.groupIndex}-guruh` : 'Butun sinf',
-          'Haftalik Soat': a.hours,
-          'Biriktirilgan Oʻqituvchi': t ? `${t.lastName} ${t.firstName}` : 'Biriktirilmagan',
-        };
-      });
-    });
-
-    const masterClassesWS = XLSX.utils.json_to_sheet(allClassesMasterData);
-    XLSX.utils.book_append_sheet(workbook, masterClassesWS, '🎓 Barcha Sinflar');
-
-    const fileName = `Barcha_Maktablar_MultiSheet_Hisobot_${Date.now()}.xlsx`;
-    XLSX.writeFile(workbook, fileName);
+  const getTeacherLevelDetails = (teacherId: string, level: '1-4' | '5-11') => {
+    return activeDist.allocations
+      .filter((a) => {
+        if (a.teacherId !== teacherId) return false;
+        const g = classGradeMap.get(a.classId) ?? 5;
+        return level === '1-4' ? g <= 4 : g >= 5;
+      })
+      .map((a) => {
+        const c = schoolClasses.find((cl) => cl.id === a.classId);
+        const s = subjects.find((sb) => sb.id === a.subjectId);
+        return `${c?.name} ${s?.name}${a.groupIndex ? ` (${a.groupIndex}-g)` : ''} [${a.hours}h]`;
+      })
+      .join(', ');
   };
 
   return (
     <div className="space-y-6">
-      {/* Header Banner */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-slate-900 dark:bg-slate-900 border border-slate-800 p-5 rounded-2xl">
-        <div>
-          <h2 className="text-xl font-bold text-white flex items-center gap-2">
-            <FileSpreadsheet className="w-6 h-6 text-emerald-400" />
-            Maktab va Xodim Kesimida Dars Soatlari Hisoboti
-          </h2>
-          <p className="text-xs text-slate-400 mt-1">
-            Barcha maktablar ma'lumotlarini alohida Excel sheet-lar ko'rinishida mukammal shaklda yuklab olish
-          </p>
-        </div>
-
-        <div className="flex items-center space-x-3 shrink-0">
-          <button
-            onClick={() => window.print()}
-            className="bg-slate-800 hover:bg-slate-700 text-slate-300 font-semibold px-3.5 py-2 rounded-xl text-xs flex items-center space-x-2 transition border border-slate-700"
-          >
-            <Printer className="w-4 h-4" />
-            <span>Chop Etish</span>
-          </button>
-
-          <button
-            onClick={exportAllSchoolsMultiSheet}
-            className="bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black px-4 py-2 rounded-xl text-xs flex items-center space-x-2 transition shadow-lg shadow-emerald-900/40 cursor-pointer"
-          >
-            <Sparkles className="w-4 h-4" />
-            <span>⚡ Maxsus Multi-Sheet Excel Yuklash</span>
-          </button>
-        </div>
-      </div>
-
-      {/* Special Multi-Sheet Banner Section */}
-      <div className="bg-gradient-to-br from-slate-900 via-slate-900 to-emerald-950/40 border border-emerald-500/30 rounded-2xl p-6 shadow-md relative overflow-hidden">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
-          <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center space-x-1.5 bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 px-3 py-1 rounded-full text-[11px] font-bold">
-              <Layers className="w-3.5 h-3.5" />
-              <span>Maxsus Shakldagi Yuklash Tizimi</span>
-            </div>
-            <h3 className="text-lg font-extrabold text-white">
-              Barcha Maktablar va Xodimlar Ma'lumotlari Alohida Sheetlarda (.xlsx)
-            </h3>
-            <p className="text-xs text-slate-300 leading-relaxed">
-              Ushbu maxsus yuklash funksiyasi orqali tizimdagi barcha <strong>{effectiveSchools.length} ta maktab</strong>,{' '}
-              <strong>{teachers.length} nafar o'qituvchi</strong> va <strong>{classes.length} ta sinf</strong> ma'lumotlari
-              bitta Excel fayl ichida har bir maktab uchun alohida varaq (sheet tab) bo'lib ajratilgan holda shakllanadi.
+      {/* Header & Comprehensive Export Toolbar */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-5 shadow-xs space-y-4">
+        <div className="flex flex-col xl:flex-row xl:items-center justify-between gap-4">
+          <div>
+            <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
+              <FileSpreadsheet className="w-5 h-5 text-emerald-600" />
+              <span>Hisobotlar va Rasmiy Tarifikatsiya Eksportlari</span>
+            </h2>
+            <p className="text-xs text-slate-500 mt-0.5">
+              1-4 boshlangʻich, 5-11 yuqori sinflar, voz kechilgan soatlar va barcha maktablar kesimida Excel / PDF hisobotlar
             </p>
           </div>
 
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 shrink-0">
-            <button
-              onClick={() => exportSingleSchoolToExcel(school)}
-              className="bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 font-bold px-4 py-2.5 rounded-xl text-xs flex items-center justify-center gap-2 transition"
-            >
-              <Download className="w-4 h-4 text-emerald-400" />
-              <span>Faqat {school.number}-Maktabni Yuklash</span>
-            </button>
+          <div className="flex flex-wrap items-center gap-2 print:hidden">
+            {isSuperAdmin && (
+              <select
+                value={effectiveSchoolId}
+                onChange={(e) => setSelectedSchoolId(e.target.value)}
+                className="bg-slate-50 border border-slate-200 text-slate-800 text-xs font-bold px-3 py-2 rounded-xl focus:outline-none focus:border-blue-500"
+              >
+                {schools.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.number} — {s.name}
+                  </option>
+                ))}
+              </select>
+            )}
 
             <button
-              onClick={exportAllSchoolsMultiSheet}
-              className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-extrabold px-5 py-2.5 rounded-xl text-xs flex items-center justify-center gap-2 transition shadow-lg shadow-emerald-500/20"
+              onClick={() => window.print()}
+              className="bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-200 font-bold px-3 py-2 rounded-xl text-xs flex items-center gap-1.5 transition cursor-pointer"
             >
-              <FileCheck className="w-4 h-4" />
-              <span>Barcha Maktablarni Sheetlarda Yuklash (.xlsx)</span>
+              <Printer className="w-4 h-4" />
+              <span>Chop Etish / PDF</span>
             </button>
           </div>
         </div>
 
-        {/* Quick Schools Pills Preview */}
-        <div className="mt-5 pt-4 border-t border-slate-800/80 flex items-center gap-3 overflow-x-auto pb-1 text-xs">
-          <span className="text-[11px] font-bold text-slate-400 shrink-0 flex items-center gap-1">
-            <Table className="w-3.5 h-3.5 text-emerald-400" />
-            Fayldagi Varaqlar (Sheet-lar):
-          </span>
-          <span className="bg-emerald-950 text-emerald-300 border border-emerald-500/40 px-2.5 py-1 rounded-lg text-[10px] font-mono font-bold shrink-0">
-            📊 Barcha Maktablar Yig'masi
-          </span>
-          {effectiveSchools.map((s) => (
+        {/* Dedicated Export Buttons Bar */}
+        <div className="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-100 print:hidden">
+          <button
+            onClick={() =>
+              exportPrimaryOnlyToExcel(activeSchool.name, activeDist, schoolTeachers, schoolClasses, subjects)
+            }
+            className="bg-sky-600 hover:bg-sky-700 text-white font-bold px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 transition cursor-pointer shadow-xs"
+          >
+            <FileDown className="w-4 h-4" />
+            <span>1-4 Sinflar Alohida (.xlsx)</span>
+          </button>
+
+          <button
+            onClick={() =>
+              exportUpperOnlyToExcel(activeSchool.name, activeDist, schoolTeachers, schoolClasses, subjects)
+            }
+            className="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 transition cursor-pointer shadow-xs"
+          >
+            <FileDown className="w-4 h-4" />
+            <span>5-11 Sinflar Alohida (.xlsx)</span>
+          </button>
+
+          <button
+            onClick={() =>
+              exportDistributionToExcel(
+                activeSchool.name,
+                activeDist,
+                schoolTeachers,
+                schoolClasses,
+                subjects,
+                schoolWaived
+              )
+            }
+            className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 transition cursor-pointer shadow-xs"
+          >
+            <FileDown className="w-4 h-4" />
+            <span>Toʻliq Maktab Tarifikatsiya (8 varaq .xlsx)</span>
+          </button>
+
+          <button
+            onClick={() =>
+              exportWaivedHoursToExcel(activeSchool.name, schoolWaived, schoolTeachers, subjects, schoolClasses)
+            }
+            className="bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 font-bold px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 transition cursor-pointer"
+          >
+            <FileDown className="w-4 h-4" />
+            <span>Voz Kechilganlar (.xlsx)</span>
+          </button>
+
+          {isSuperAdmin && (
             <button
-              key={s.id}
-              onClick={() => exportSingleSchoolToExcel(s)}
-              className="bg-slate-800/80 hover:bg-slate-700 text-slate-200 border border-slate-700 px-2.5 py-1 rounded-lg text-[10px] font-mono shrink-0 flex items-center gap-1 group transition"
-              title={`${s.name} alohida faylini yuklash`}
+              onClick={() =>
+                exportAllSchoolsMultiSheetExcel(
+                  schools,
+                  teachers,
+                  classes,
+                  subjects,
+                  curriculumPlan,
+                  allocations,
+                  settingsMap,
+                  waivedHours
+                )
+              }
+              className="bg-slate-900 hover:bg-slate-800 text-white font-bold px-3.5 py-2 rounded-xl text-xs flex items-center gap-1.5 transition cursor-pointer"
             >
-              <span>🏫 Maktab {s.number}</span>
-              <Download className="w-3 h-3 text-slate-400 group-hover:text-emerald-400" />
+              <Building2 className="w-4 h-4" />
+              <span>Barcha Maktablar Multi-Sheet (.xlsx)</span>
             </button>
-          ))}
-          <span className="bg-slate-800 text-slate-300 border border-slate-700 px-2.5 py-1 rounded-lg text-[10px] font-mono shrink-0">
-            📋 Barcha O'qituvchilar
-          </span>
-          <span className="bg-slate-800 text-slate-300 border border-slate-700 px-2.5 py-1 rounded-lg text-[10px] font-mono shrink-0">
-            🎓 Barcha Sinflar
-          </span>
+          )}
         </div>
       </div>
 
-      {/* Report Type Selector Tabs */}
-      <div className="flex items-center space-x-2 border-b border-slate-800 pb-2 overflow-x-auto">
-        <button
-          onClick={() => setReportType('multi_sheets')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap ${
-            reportType === 'multi_sheets'
-              ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
-              : 'bg-slate-900 text-slate-400 hover:text-white'
-          }`}
-        >
-          <Layers className="w-4 h-4" />
-          Barcha Maktablar Yig'ma Hisoboti
-        </button>
-
-        <button
-          onClick={() => setReportType('teacher')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap ${
-            reportType === 'teacher'
-              ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
-              : 'bg-slate-900 text-slate-400 hover:text-white'
-          }`}
-        >
-          <Users className="w-4 h-4" />
-          Oʻqituvchilar Kesimida Dars Yuklamasi ({school.number}-Maktab)
-        </button>
-
-        <button
-          onClick={() => setReportType('class')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap ${
-            reportType === 'class'
-              ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
-              : 'bg-slate-900 text-slate-400 hover:text-white'
-          }`}
-        >
-          <GraduationCap className="w-4 h-4" />
-          Sinflar Kesimida Fanlar ({school.number}-Maktab)
-        </button>
-
-        <button
-          onClick={() => setReportType('summary')}
-          className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 whitespace-nowrap ${
-            reportType === 'summary'
-              ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/40'
-              : 'bg-slate-900 text-slate-400 hover:text-white'
-          }`}
-        >
-          <Building2 className="w-4 h-4" />
-          Maktab Pasport Yig'masi
-        </button>
+      {/* Navigation Tabs */}
+      <div className="flex flex-wrap gap-1.5 bg-white border border-slate-200 p-2 rounded-2xl shadow-xs print:hidden">
+        {[
+          { id: 'primary_1_4', label: '1-4 Boshlangʻich Soatlar', icon: GraduationCap },
+          { id: 'upper_5_11', label: '5-11 Yuqori Soatlar', icon: Layers },
+          { id: 'all_teachers', label: 'Barcha Oʻqituvchilar Tarifikatsiyasi', icon: Users },
+          { id: 'by_class', label: 'Sinflar Kesimida', icon: BookOpen },
+          { id: 'waived', label: 'Voz Kechilgan Soatlar', icon: History },
+          ...(isSuperAdmin ? [{ id: 'all_schools', label: 'Barcha Maktablar', icon: Building2 }] : []),
+        ].map((tab) => {
+          const Icon = tab.icon;
+          const isActive = activeTab === tab.id;
+          return (
+            <button
+              key={tab.id}
+              onClick={() => setActiveTab(tab.id as ReportTab)}
+              className={`px-3.5 py-2 rounded-xl text-xs font-bold flex items-center gap-1.5 transition cursor-pointer ${
+                isActive ? 'bg-blue-600 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100'
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5" />
+              <span>{tab.label}</span>
+            </button>
+          );
+        })}
       </div>
 
-      {/* REPORT TYPE 0: All Schools Multi-Sheets Summary View */}
-      {reportType === 'multi_sheets' && (
-        <div className="space-y-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-sm">
-            <div className="p-4 border-b border-slate-800 flex items-center justify-between">
-              <div>
-                <h3 className="text-sm font-bold text-white flex items-center gap-2">
-                  <Building2 className="w-4 h-4 text-emerald-400" />
-                  <span>Tizimdagi Barcha Maktablar Yig'ma Jadvali</span>
-                </h3>
-                <p className="text-[11px] text-slate-400">
-                  Excel yuklanganda ushbu har bir maktab alohida varaqlarda (sheet) jamlanadi
-                </p>
-              </div>
-
-              <span className="text-xs font-mono font-bold px-3 py-1 bg-slate-800 text-emerald-400 rounded-lg border border-slate-700">
-                {effectiveSchools.length} ta maktab
-              </span>
+      {/* TAB 1: 1-4 Primary Hours Table */}
+      {activeTab === 'primary_1_4' && (
+        <div className="bg-white border border-sky-200 rounded-2xl overflow-hidden shadow-xs">
+          <div className="p-4 bg-sky-50/70 border-b border-sky-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold text-sky-900">
+                1-4 Sinflarda (Boshlangʻich) Dars Beruvchi Oʻqituvchilar Hisoboti
+              </h3>
+              <p className="text-[11px] text-sky-700">
+                1.0 stavka = 18 soat • Taqsimlangan: {activeDist.stats.primaryAssignedHours} /{' '}
+                {activeDist.stats.primaryRequiredHours} soat ({activeDist.stats.primaryAssignedPercentage}%)
+              </p>
             </div>
-
-            <div className="overflow-x-auto">
-              <table className="w-full text-left border-collapse text-xs">
-                <thead>
-                  <tr className="bg-slate-950 text-slate-400 font-semibold border-b border-slate-800 uppercase tracking-wider text-[10px]">
-                    <th className="py-3.5 px-4">T/r</th>
-                    <th className="py-3.5 px-4">Maktab Nomi</th>
-                    <th className="py-3.5 px-4">Raqami</th>
-                    <th className="py-3.5 px-4">Joylashuvi</th>
-                    <th className="py-3.5 px-4 text-center">O'qituvchilar Soni</th>
-                    <th className="py-3.5 px-4 text-center">Sinflar Soni</th>
-                    <th className="py-3.5 px-4 text-center">Jami Soat</th>
-                    <th className="py-3.5 px-4 text-right">Alohida Sheet Yuklash</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-slate-800/60 text-slate-300">
-                  {effectiveSchools.map((sch, idx) => {
-                    const schTeachers = teachers.filter((t) => t.schoolId === sch.id);
-                    const schClasses = classes.filter((c) => c.schoolId === sch.id);
-                    const schAllocations = allocations.filter((a) => a.schoolId === sch.id);
-                    const totalHours = schAllocations.reduce((sum, a) => (a.teacherId ? sum + a.hours : sum), 0);
-
-                    return (
-                      <tr key={sch.id} className="hover:bg-slate-800/40 transition">
-                        <td className="py-3 px-4 font-mono text-slate-500">{idx + 1}</td>
-                        <td className="py-3 px-4 font-bold text-white flex items-center gap-2">
-                          <Building2 className="w-4 h-4 text-blue-400" />
-                          <span>{sch.name}</span>
-                          {sch.id === school.id && (
-                            <span className="text-[9px] bg-emerald-950 text-emerald-400 px-1.5 py-0.5 rounded border border-emerald-500/30">
-                              Faol
-                            </span>
-                          )}
-                        </td>
-                        <td className="py-3 px-4 font-mono font-bold text-emerald-400">
-                          № {sch.number}
-                        </td>
-                        <td className="py-3 px-4 text-slate-400">
-                          {sch.region}, {sch.district}
-                        </td>
-                        <td className="py-3 px-4 text-center font-mono font-bold text-slate-200">
-                          {schTeachers.length} nafar
-                        </td>
-                        <td className="py-3 px-4 text-center font-mono font-bold text-slate-200">
-                          {schClasses.length} sinf
-                        </td>
-                        <td className="py-3 px-4 text-center font-mono font-bold text-teal-400">
-                          {totalHours} soat
-                        </td>
-                        <td className="py-3 px-4 text-right">
-                          <button
-                            onClick={() => exportSingleSchoolToExcel(sch)}
-                            className="bg-slate-800 hover:bg-emerald-600 hover:text-white text-emerald-400 px-3 py-1.5 rounded-lg text-xs font-bold transition border border-slate-700 flex items-center gap-1.5 ml-auto"
-                          >
-                            <Download className="w-3.5 h-3.5" />
-                            <span>Sheet (.xlsx)</span>
-                          </button>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* REPORT 1: Teacher Workload Table */}
-      {reportType === 'teacher' && (
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl overflow-hidden shadow-sm">
-          <div className="p-4 border-b border-slate-800 flex items-center justify-between">
-            <h3 className="text-sm font-bold text-white flex items-center gap-2">
-              <Users className="w-4 h-4 text-emerald-400" />
-              <span>{school.name} — O'qituvchilar Dars Yuklamasi Ro'yxati</span>
-            </h3>
-            <span className="text-xs font-mono text-slate-400">{schoolTeachers.length} nafar o'qituvchi</span>
+            <span className="font-mono font-bold text-xs text-sky-800 bg-white px-3 py-1 rounded-lg border border-sky-200">
+              {primaryTeachersSummary.length} nafar oʻqituvchi
+            </span>
           </div>
 
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-slate-950 text-slate-400 font-semibold border-b border-slate-800 uppercase tracking-wider text-[10px]">
-                  <th className="py-3.5 px-4">T/r</th>
-                  <th className="py-3.5 px-4">Xodim F.I.Sh.</th>
-                  <th className="py-3.5 px-4">Toifasi</th>
-                  <th className="py-3.5 px-4 text-center">3271 Ball</th>
-                  <th className="py-3.5 px-4 text-center">Taqsimlangan Soat</th>
-                  <th className="py-3.5 px-4">Biriktirilgan Sinflar va Fanlar</th>
+                <tr className="bg-slate-50 text-slate-500 text-[10px] uppercase font-bold border-b border-slate-200">
+                  <th className="py-3 px-4">T/r</th>
+                  <th className="py-3 px-4">Oʻqituvchi F.I.Sh.</th>
+                  <th className="py-3 px-4">Toifa / Ball</th>
+                  <th className="py-3 px-4 text-center">1-4 Soat</th>
+                  <th className="py-3 px-4 text-center">1-4 Stavka (/18)</th>
+                  <th className="py-3 px-4">1-4 Sinflar va Fanlar Tafsiloti</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-800/60 text-slate-300">
-                {schoolTeachers.map((t, idx) => {
-                  const tAllocations = schoolAllocations.filter((a) => a.teacherId === t.id);
-                  const assignedHours = tAllocations.reduce((sum, a) => sum + a.hours, 0);
+              <tbody className="divide-y divide-slate-100">
+                {primaryTeachersSummary.map((ts, idx) => (
+                  <tr key={ts.teacher.id} className="hover:bg-slate-50">
+                    <td className="py-2.5 px-4 font-mono text-slate-400">{idx + 1}</td>
+                    <td className="py-2.5 px-4">
+                      <div className="font-bold text-slate-900">
+                        {ts.teacher.lastName} {ts.teacher.firstName} {ts.teacher.middleName}
+                      </div>
+                      <div className="text-[10px] text-slate-500">
+                        {ts.teacher.type === 'boshlangich'
+                          ? 'Boshlangʻich sinf oʻqituvchisi'
+                          : 'Fan mutaxassisi (1-4 da ham dars beradi)'}
+                      </div>
+                    </td>
+                    <td className="py-2.5 px-4">
+                      <span className="font-mono font-bold text-blue-700">{ts.teacher.totalScore}b</span> •{' '}
+                      {getTeacherCategoryLabel(ts.teacher)}
+                    </td>
+                    <td className="py-2.5 px-4 text-center font-mono font-black text-sky-700">
+                      {ts.primaryHours} soat
+                    </td>
+                    <td className="py-2.5 px-4 text-center font-mono font-bold text-slate-700">
+                      {ts.primaryStavka}
+                    </td>
+                    <td className="py-2.5 px-4 text-[11px] text-slate-600">
+                      {getTeacherLevelDetails(ts.teacher.id, '1-4') || '1-4 sinflarda dars yoʻq'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
 
+      {/* TAB 2: 5-11 Upper Hours Table */}
+      {activeTab === 'upper_5_11' && (
+        <div className="bg-white border border-indigo-200 rounded-2xl overflow-hidden shadow-xs">
+          <div className="p-4 bg-indigo-50/70 border-b border-indigo-200 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-bold text-indigo-900">
+                5-11 Sinflarda (Yuqori Bosqich) Dars Beruvchi Oʻqituvchilar Hisoboti
+              </h3>
+              <p className="text-[11px] text-indigo-700">
+                1.0 stavka = 20 soat • Taqsimlangan: {activeDist.stats.upperAssignedHours} /{' '}
+                {activeDist.stats.upperRequiredHours} soat ({activeDist.stats.upperAssignedPercentage}%)
+              </p>
+            </div>
+            <span className="font-mono font-bold text-xs text-indigo-800 bg-white px-3 py-1 rounded-lg border border-indigo-200">
+              {upperTeachersSummary.length} nafar oʻqituvchi
+            </span>
+          </div>
+
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="bg-slate-50 text-slate-500 text-[10px] uppercase font-bold border-b border-slate-200">
+                  <th className="py-3 px-4">T/r</th>
+                  <th className="py-3 px-4">Oʻqituvchi F.I.Sh.</th>
+                  <th className="py-3 px-4">Toifa / Ball</th>
+                  <th className="py-3 px-4 text-center">5-11 Soat</th>
+                  <th className="py-3 px-4 text-center">5-11 Stavka (/20)</th>
+                  <th className="py-3 px-4">5-11 Sinflar va Fanlar Tafsiloti</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {upperTeachersSummary.map((ts, idx) => (
+                  <tr key={ts.teacher.id} className="hover:bg-slate-50">
+                    <td className="py-2.5 px-4 font-mono text-slate-400">{idx + 1}</td>
+                    <td className="py-2.5 px-4 font-bold text-slate-900">
+                      {ts.teacher.lastName} {ts.teacher.firstName} {ts.teacher.middleName}
+                    </td>
+                    <td className="py-2.5 px-4">
+                      <span className="font-mono font-bold text-blue-700">{ts.teacher.totalScore}b</span> •{' '}
+                      {getTeacherCategoryLabel(ts.teacher)}
+                    </td>
+                    <td className="py-2.5 px-4 text-center font-mono font-black text-indigo-700">
+                      {ts.upperHours} soat
+                    </td>
+                    <td className="py-2.5 px-4 text-center font-mono font-bold text-slate-700">
+                      {ts.upperStavka}
+                    </td>
+                    <td className="py-2.5 px-4 text-[11px] text-slate-600">
+                      {getTeacherLevelDetails(ts.teacher.id, '5-11') || '5-11 sinflarda dars yoʻq'}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: All Teachers Full Tarification */}
+      {activeTab === 'all_teachers' && (
+        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+          <div className="p-4 border-b border-slate-200 flex items-center justify-between">
+            <h3 className="text-sm font-bold text-slate-900">
+              {activeSchool.name} — Barcha Oʻqituvchilar Tarifikatsiyasi (1-4 va 5-11 Alohida Ustunlarda)
+            </h3>
+            <span className="font-mono text-xs text-slate-500">
+              Jami: {activeDist.stats.totalAssignedHours} soat
+            </span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="bg-slate-50 text-slate-500 text-[10px] uppercase font-bold border-b border-slate-200">
+                  <th className="py-3 px-4">T/r</th>
+                  <th className="py-3 px-4">F.I.Sh.</th>
+                  <th className="py-3 px-4">Toifa</th>
+                  <th className="py-3 px-4 text-center">3271 Ball</th>
+                  <th className="py-3 px-4 text-center">1-4 Soat</th>
+                  <th className="py-3 px-4 text-center">5-11 Soat</th>
+                  <th className="py-3 px-4 text-center">Jami Soat</th>
+                  <th className="py-3 px-4 text-center">Umumiy Stavka</th>
+                  <th className="py-3 px-4 text-center">Holati</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {activeDist.teacherSummary.map((ts, idx) => (
+                  <tr key={ts.teacher.id} className="hover:bg-slate-50">
+                    <td className="py-2.5 px-4 font-mono text-slate-400">{idx + 1}</td>
+                    <td className="py-2.5 px-4 font-bold text-slate-900">
+                      {ts.teacher.lastName} {ts.teacher.firstName} {ts.teacher.middleName}
+                    </td>
+                    <td className="py-2.5 px-4 text-slate-600">{getTeacherCategoryLabel(ts.teacher)}</td>
+                    <td className="py-2.5 px-4 text-center font-mono font-bold text-blue-700">
+                      {ts.teacher.totalScore}
+                    </td>
+                    <td className="py-2.5 px-4 text-center font-mono font-bold text-sky-700">
+                      {ts.primaryHours}h
+                    </td>
+                    <td className="py-2.5 px-4 text-center font-mono font-bold text-indigo-700">
+                      {ts.upperHours}h
+                    </td>
+                    <td className="py-2.5 px-4 text-center font-mono font-black text-emerald-700">
+                      {ts.assignedHours}h
+                    </td>
+                    <td className="py-2.5 px-4 text-center font-mono font-bold text-slate-800">
+                      {ts.totalStavka}
+                    </td>
+                    <td className="py-2.5 px-4 text-center">
+                      <span
+                        className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                          ts.status === 'optimal'
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : ts.status === 'ortiqcha'
+                            ? 'bg-rose-100 text-rose-700'
+                            : 'bg-amber-100 text-amber-800'
+                        }`}
+                      >
+                        {ts.status === 'optimal' ? 'Optimal' : ts.status === 'ortiqcha' ? 'Yuqori' : 'Kam'}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 4: By Class */}
+      {activeTab === 'by_class' && (
+        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="bg-slate-50 text-slate-500 text-[10px] uppercase font-bold border-b border-slate-200">
+                  <th className="py-3 px-4">Sinf</th>
+                  <th className="py-3 px-4">Bosqich</th>
+                  <th className="py-3 px-4 text-center">Oʻquvchilar</th>
+                  <th className="py-3 px-4 text-center">Jami Soat</th>
+                  <th className="py-3 px-4 text-center">Taqsimlangan</th>
+                  <th className="py-3 px-4 text-center">Vakant</th>
+                  <th className="py-3 px-4 text-center">Qamrov</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {schoolClasses.map((cls) => {
+                  const cAllocs = activeDist.allocations.filter((a) => a.classId === cls.id);
+                  const reqH = cAllocs.reduce((s, a) => s + a.hours, 0);
+                  const assH = cAllocs.filter((a) => a.teacherId).reduce((s, a) => s + a.hours, 0);
+                  const pct = reqH > 0 ? Math.round((assH / reqH) * 100) : 0;
                   return (
-                    <tr key={t.id} className="hover:bg-slate-800/40 transition">
-                      <td className="py-3 px-4 font-mono text-slate-500">{idx + 1}</td>
-                      <td className="py-3 px-4 font-bold text-white">
-                        {t.lastName} {t.firstName} {t.middleName}
-                      </td>
-                      <td className="py-3 px-4 text-slate-400">
-                        {t.type === 'boshlangich' ? 'Boshlangʻich (1-4)' : 'Yuqori sinf (5-11)'}
-                      </td>
-                      <td className="py-3 px-4 text-center font-mono font-bold text-emerald-400">
-                        {t.totalScore}b
-                      </td>
-                      <td className="py-3 px-4 text-center">
-                        <span className="bg-emerald-950 text-emerald-400 font-mono font-bold px-2.5 py-1 rounded-lg border border-emerald-500/30">
-                          {assignedHours} soat
+                    <tr key={cls.id} className="hover:bg-slate-50">
+                      <td className="py-2.5 px-4 font-mono font-bold text-blue-700">{cls.name}</td>
+                      <td className="py-2.5 px-4">
+                        <span
+                          className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
+                            cls.grade <= 4 ? 'bg-sky-100 text-sky-800' : 'bg-indigo-100 text-indigo-800'
+                          }`}
+                        >
+                          {cls.grade <= 4 ? '1-4 Boshlangʻich' : '5-11 Yuqori'}
                         </span>
                       </td>
-                      <td className="py-3 px-4">
-                        <div className="flex flex-wrap gap-1">
-                          {tAllocations.length === 0 ? (
-                            <span className="text-slate-500 text-[10px] italic">
-                              Hali soat biriktirilmagan
-                            </span>
-                          ) : (
-                            tAllocations.map((a) => {
-                              const cls = classes.find((c) => c.id === a.classId);
-                              const subj = subjects.find((s) => s.id === a.subjectId);
-
-                              return (
-                                <span
-                                  key={a.id}
-                                  className="bg-slate-950 text-slate-200 text-[10px] px-2 py-0.5 rounded border border-slate-800"
-                                >
-                                  <strong>{cls?.name}</strong>: {subj?.name} ({a.hours}h)
-                                </span>
-                              );
-                            })
-                          )}
-                        </div>
+                      <td className="py-2.5 px-4 text-center font-mono">{cls.studentCount}</td>
+                      <td className="py-2.5 px-4 text-center font-mono font-bold">{reqH}h</td>
+                      <td className="py-2.5 px-4 text-center font-mono font-bold text-emerald-700">{assH}h</td>
+                      <td className="py-2.5 px-4 text-center font-mono font-bold text-rose-600">
+                        {reqH - assH}h
                       </td>
+                      <td className="py-2.5 px-4 text-center font-mono font-bold">{pct}%</td>
                     </tr>
                   );
                 })}
@@ -538,112 +543,114 @@ export const ReportsModule: React.FC<ReportsModuleProps> = ({
         </div>
       )}
 
-      {/* REPORT 2: Class-Level Subject Breakdown */}
-      {reportType === 'class' && (
-        <div className="space-y-4">
-          {schoolClasses.map((cls) => {
-            const clsAllocations = schoolAllocations.filter((a) => a.classId === cls.id);
-
-            return (
-              <div
-                key={cls.id}
-                className="bg-slate-900 border border-slate-800 rounded-2xl p-4 space-y-3"
-              >
-                <div className="flex items-center justify-between border-b border-slate-800 pb-2">
-                  <div className="flex items-center space-x-2">
-                    <span className="text-sm font-extrabold text-emerald-400 font-mono">
-                      {cls.name} sinfi
-                    </span>
-                    <span className="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded">
-                      {cls.studentCount} oʻquvchi
-                    </span>
-                  </div>
-                  <span className="text-xs font-mono text-slate-400">
-                    Jami: {clsAllocations.reduce((a, b) => a + b.hours, 0)} soat/hafta
-                  </span>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 text-xs">
-                  {clsAllocations.map((a) => {
-                    const subj = subjects.find((s) => s.id === a.subjectId);
-                    const tch = teachers.find((t) => t.id === a.teacherId);
-
+      {/* TAB 5: Waived Hours Report */}
+      {activeTab === 'waived' && (
+        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="bg-slate-50 text-slate-500 text-[10px] uppercase font-bold border-b border-slate-200">
+                  <th className="py-3 px-4">Sana</th>
+                  <th className="py-3 px-4">Sinf / Bosqich</th>
+                  <th className="py-3 px-4">Fan</th>
+                  <th className="py-3 px-4 text-center">Soat</th>
+                  <th className="py-3 px-4">Voz kechgan</th>
+                  <th className="py-3 px-4">Qayta taqsimlangan</th>
+                  <th className="py-3 px-4">Holati</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {schoolWaived.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="py-8 text-center text-slate-400">
+                      Voz kechilgan soatlar mavjud emas.
+                    </td>
+                  </tr>
+                ) : (
+                  schoolWaived.map((w) => {
+                    const c = schoolClasses.find((cl) => cl.id === w.classId);
+                    const s = subjects.find((sb) => sb.id === w.subjectId);
+                    const fromT = schoolTeachers.find((t) => t.id === w.teacherId);
+                    const toT = schoolTeachers.find((t) => t.id === w.reassignedTeacherId);
                     return (
-                      <div
-                        key={a.id}
-                        className="bg-slate-950 p-2.5 rounded-xl border border-slate-800 flex items-center justify-between"
-                      >
-                        <div>
-                          <div className="font-bold text-slate-200">
-                            {subj?.name}
-                            {a.groupIndex > 0 && (
-                              <span className="text-[10px] text-teal-400 font-mono ml-1">
-                                ({a.groupIndex}-guruh)
-                              </span>
-                            )}
-                          </div>
-                          <div className="text-[10px] text-emerald-400 mt-0.5">
-                            Oʻqituvchi:{' '}
-                            {tch
-                              ? `${tch.lastName} ${tch.firstName.charAt(0)}.`
-                              : 'Biriktirilmagan'}
-                          </div>
-                        </div>
-
-                        <span className="bg-slate-900 text-slate-300 font-mono font-bold px-2 py-0.5 rounded text-[11px]">
-                          {a.hours}h
-                        </span>
-                      </div>
+                      <tr key={w.id} className="hover:bg-slate-50">
+                        <td className="py-2.5 px-4 font-mono text-slate-500">{w.date}</td>
+                        <td className="py-2.5 px-4 font-bold text-slate-800">
+                          {c?.name} ({c && c.grade <= 4 ? '1-4' : '5-11'})
+                        </td>
+                        <td className="py-2.5 px-4">{s?.name}</td>
+                        <td className="py-2.5 px-4 text-center font-mono font-bold text-amber-700">
+                          {w.hoursCount}h
+                        </td>
+                        <td className="py-2.5 px-4">
+                          {fromT ? `${fromT.lastName} ${fromT.firstName}` : '-'}
+                        </td>
+                        <td className="py-2.5 px-4 font-semibold text-emerald-700">
+                          {toT ? `${toT.lastName} ${toT.firstName}` : w.status === 'vakansiya' ? 'Vakansiya' : 'Kutilmoqda'}
+                        </td>
+                        <td className="py-2.5 px-4">
+                          <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">
+                            {w.status}
+                          </span>
+                        </td>
+                      </tr>
                     );
-                  })}
-                </div>
-              </div>
-            );
-          })}
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
         </div>
       )}
 
-      {/* REPORT 3: Overall School Summary */}
-      {reportType === 'summary' && (
-        <div className="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-4 max-w-2xl">
-          <h3 className="text-base font-bold text-white border-b border-slate-800 pb-3">
-            {school.name} Boʻyicha Umumiy Dars Taqsimoti Koʻrsatkichlari
-          </h3>
-
-          <div className="space-y-3 text-xs">
-            <div className="flex justify-between py-2 border-b border-slate-800/60">
-              <span className="text-slate-400">Maktab kodi / raqami:</span>
-              <span className="font-bold text-white font-mono">{school.number}</span>
-            </div>
-
-            <div className="flex justify-between py-2 border-b border-slate-800/60">
-              <span className="text-slate-400">Joylashuv:</span>
-              <span className="font-medium text-slate-200">
-                {school.region}, {school.district}
-              </span>
-            </div>
-
-            <div className="flex justify-between py-2 border-b border-slate-800/60">
-              <span className="text-slate-400">Jami xodimlar / oʻqituvchilar:</span>
-              <span className="font-bold text-emerald-400 font-mono">
-                {schoolTeachers.length} nafar
-              </span>
-            </div>
-
-            <div className="flex justify-between py-2 border-b border-slate-800/60">
-              <span className="text-slate-400">Jami sinflar:</span>
-              <span className="font-bold text-teal-400 font-mono">
-                {schoolClasses.length} ta sinf
-              </span>
-            </div>
-
-            <div className="flex justify-between py-2 border-b border-slate-800/60">
-              <span className="text-slate-400">Jami taqsimlangan dars soati:</span>
-              <span className="font-extrabold text-emerald-400 font-mono text-sm">
-                {schoolAllocations.reduce((sum, a) => (a.teacherId ? sum + a.hours : sum), 0)}{' '}
-                soat/hafta
-              </span>
-            </div>
+      {/* TAB 6: All Schools Overview (Super Admin) */}
+      {activeTab === 'all_schools' && isSuperAdmin && (
+        <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr className="bg-slate-50 text-slate-500 text-[10px] uppercase font-bold border-b border-slate-200">
+                  <th className="py-3 px-4">Maktab</th>
+                  <th className="py-3 px-4 text-center">1-4 / 5-11 Sinflar</th>
+                  <th className="py-3 px-4 text-center">Oʻqituvchilar</th>
+                  <th className="py-3 px-4 text-center">1-4 Soat</th>
+                  <th className="py-3 px-4 text-center">5-11 Soat</th>
+                  <th className="py-3 px-4 text-center">Vakant Soat</th>
+                  <th className="py-3 px-4 text-center">Qamrov</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {allSchoolsOverview.map(({ school, primaryClasses, upperClasses, res }) => (
+                  <tr key={school.id} className="hover:bg-slate-50">
+                    <td className="py-3 px-4">
+                      <div className="font-bold text-slate-900">{school.name}</div>
+                      <div className="text-[10px] text-slate-500">
+                        {school.region}, {school.district}
+                      </div>
+                    </td>
+                    <td className="py-3 px-4 text-center font-mono">
+                      <span className="text-sky-700 font-bold">{primaryClasses}</span> /{' '}
+                      <span className="text-indigo-700 font-bold">{upperClasses}</span>
+                    </td>
+                    <td className="py-3 px-4 text-center font-mono font-bold">
+                      {res.stats.teachersCount}
+                    </td>
+                    <td className="py-3 px-4 text-center font-mono font-bold text-sky-700">
+                      {res.stats.primaryAssignedHours} / {res.stats.primaryRequiredHours}h
+                    </td>
+                    <td className="py-3 px-4 text-center font-mono font-bold text-indigo-700">
+                      {res.stats.upperAssignedHours} / {res.stats.upperRequiredHours}h
+                    </td>
+                    <td className="py-3 px-4 text-center font-mono font-bold text-rose-600">
+                      {res.stats.totalUnassignedHours}h
+                    </td>
+                    <td className="py-3 px-4 text-center font-mono font-black text-emerald-700">
+                      {res.stats.assignedPercentage}%
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       )}

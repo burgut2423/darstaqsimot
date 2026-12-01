@@ -411,6 +411,8 @@ export function generate50SampleTeachers(
     const dualSubjIds = spec.dualSubjectCodes ? spec.dualSubjectCodes.map((code) => getSubjIdByCode(code)) : [];
     const { scores, total } = buildScores(spec.toifaPts, spec.certPts, spec.olimpPts, spec.pedPts, spec.itPts);
 
+    const ustama823Score = Math.min(100, Math.max(40, Math.round(total * 0.92 + (idx % 7) * 2)));
+
     return {
       id: `sample-tch-${schoolId}-${idx + 1}`,
       schoolId,
@@ -424,6 +426,7 @@ export function generate50SampleTeachers(
       canTakePrimaryClasses: spec.canTakePrimaryClasses || false,
       scores,
       totalScore: total,
+      ustama823Score,
       maxHoursStandard: spec.type === 'boshlangich' ? 18 : 20,
       allowOverloadUpTo30: false,
       categoryDate: spec.categoryDate,

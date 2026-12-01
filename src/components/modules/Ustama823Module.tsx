@@ -34,6 +34,7 @@ interface Ustama823ModuleProps {
   teachers: Teacher[];
   subjects: Subject[];
   onSaveTeacherScore?: (teacherId: string, score: number) => void;
+  onNotify?: (msg: string, type?: 'success' | 'info' | 'warning') => void;
 }
 
 export const Ustama823Module: React.FC<Ustama823ModuleProps> = ({
@@ -41,6 +42,7 @@ export const Ustama823Module: React.FC<Ustama823ModuleProps> = ({
   teachers,
   subjects,
   onSaveTeacherScore,
+  onNotify,
 }) => {
   const schoolTeachers = teachers.filter((t) => t.schoolId === school.id);
   const activeTeachers = schoolTeachers.length > 0 ? schoolTeachers : teachers;
@@ -140,22 +142,20 @@ export const Ustama823Module: React.FC<Ustama823ModuleProps> = ({
   };
   const psUstamaPct = getPsUstamaPct(psTotalScore);
 
-  // Helper to get teacher effective score
+  // Helper to get teacher effective VMQ-823 score (separate from PQ-3271 score)
   const getTeacherScore = (t: Teacher) => {
     if (savedScoresMap[t.id] !== undefined) {
       return savedScoresMap[t.id];
     }
-    return t.totalScore || 0;
+    return t.ustama823Score ?? t.totalScore ?? 0;
   };
 
   // Handle Save Pedagog Ustama
   const handleSavePedagog = () => {
     const selectedTeacher = activeTeachers.find((t) => t.id === selectedTeacherId);
-    const selectedSubject = subjects.find((s) => s.id === selectedSubjectId);
     const name = selectedTeacher
       ? `${selectedTeacher.lastName} ${selectedTeacher.firstName}`
       : 'Oʻqituvchi';
-    const subj = selectedSubject?.name || 'Fan';
 
     if (selectedTeacher) {
       setSavedScoresMap((prev) => ({ ...prev, [selectedTeacher.id]: pTotalScore }));
@@ -164,15 +164,9 @@ export const Ustama823Module: React.FC<Ustama823ModuleProps> = ({
       }
     }
 
-    alert(
-      `VMQ № 823 Ustama Natijasi Muvaffaqiyatli Saqlandi!\n\n` +
-        `• Xodim: ${name}\n` +
-        `• Fan: ${subj}\n` +
-        `• To'plangan ball: ${pTotalScore} / 100\n` +
-        `• Belgilangan Ustama: ${pUstamaPct}%\n\n` +
-        (pUstamaPct > 0
-          ? `✓ Tabriklaymiz! O'qituvchiga ${pUstamaPct}% ustama tayinlandi.`
-          : `✕ 65 ballga yetmaganligi sababli ustama tayinlanmadi (0%).`)
+    onNotify?.(
+      `${name}: VMQ-823 natijasi saqlandi — ${pTotalScore}/100 ball (${pUstamaPct}% ustama). PQ-3271 balli oʻzgarmadi.`,
+      pUstamaPct > 0 ? 'success' : 'info'
     );
   };
 
@@ -1210,7 +1204,12 @@ export const Ustama823Module: React.FC<Ustama823ModuleProps> = ({
                   </div>
 
                   <button
-                    onClick={() => alert(`Kutubxonachi ${kName} uchun ${kTotalScore} ball (${kUstamaPct}% ustama) saqlandi!`)}
+                    onClick={() =>
+                      onNotify?.(
+                        `Kutubxonachi ${kName}: ${kTotalScore} ball (${kUstamaPct}% ustama) saqlandi.`,
+                        'success'
+                      )
+                    }
                     className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-2 cursor-pointer"
                   >
                     <Save className="w-4 h-4" />
@@ -1320,7 +1319,12 @@ export const Ustama823Module: React.FC<Ustama823ModuleProps> = ({
                   </div>
 
                   <button
-                    onClick={() => alert(`Psixolog ${psName} uchun ${psTotalScore} ball (${psUstamaPct}% ustama) saqlandi!`)}
+                    onClick={() =>
+                      onNotify?.(
+                        `Psixolog ${psName}: ${psTotalScore} ball (${psUstamaPct}% ustama) saqlandi.`,
+                        'success'
+                      )
+                    }
                     className="bg-blue-600 hover:bg-blue-700 text-white font-bold px-4 py-2 rounded-xl text-xs flex items-center gap-2 cursor-pointer"
                   >
                     <Save className="w-4 h-4" />
